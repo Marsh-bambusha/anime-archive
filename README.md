@@ -1,12 +1,20 @@
 # Anime Archive
 
+**[Open Anime Archive in your browser](https://marsh-bambusha.github.io/anime-archive/)**
+
 A personal anime library that runs in a single HTML file. Track episodes and seasons, rate shows, and find something to watch next. Each browser profile starts with an empty library. No account, build step, or server is required.
 
 ![Anime Archive desktop library in Midnight Sakura with title cards, ratings, status filters and genre chips](screenshots/library.jpg)
 
 **[Download the latest ZIP](https://github.com/Marsh-bambusha/anime-archive/archive/refs/heads/main.zip)** · [Themes](#themes) · [Screenshots](#screenshots) · [Backup and restore](#back-up-and-restore) · [Code guide](CODE_GUIDE.md)
 
-## Start in a browser
+## Start online
+
+[Launch the live app](https://marsh-bambusha.github.io/anime-archive/) and choose **Add anime**. No download or sign-in is required. Bookmark the site and return in the same browser profile to keep using your library.
+
+The website and a downloaded copy store their libraries separately. To move your collection, export JSON from the original copy, then open **Library tools → Merge new titles → Choose file** on the website. Keep a separate backup before clearing browser data.
+
+## Run a downloaded copy
 
 1. Download the repository from **Code → Download ZIP** and extract it.
 2. Open [index.html](index.html) in a modern desktop browser. Chrome or Edge is recommended for automatic JSON file backups.
