@@ -1,0 +1,6 @@
+# Only the standalone app and its documentation belong in this repository.
+*
+!/.gitignore
+!/index.html
+!/README.md
+!/CODE_GUIDE.md
