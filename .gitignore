@@ -4,3 +4,9 @@
 !/index.html
 !/README.md
 !/CODE_GUIDE.md
+!/screenshots/
+/screenshots/*
+!/screenshots/library.jpg
+!/screenshots/discover.jpg
+!/screenshots/appearance.jpg
+!/screenshots/mobile.jpg

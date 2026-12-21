@@ -2,6 +2,10 @@
 
 A personal anime library that runs in a single HTML file. Track episodes and seasons, rate shows, and find something to watch next. Each browser profile starts with an empty library. No account, build step, or server is required.
 
+![Anime Archive desktop library in Midnight Sakura with title cards, ratings, status filters and genre chips](screenshots/library.jpg)
+
+**[Download the latest ZIP](https://github.com/Marsh-bambusha/anime-archive/archive/refs/heads/main.zip)** · [Themes](#themes) · [Screenshots](#screenshots) · [Backup and restore](#back-up-and-restore) · [Code guide](CODE_GUIDE.md)
+
 ## Start in a browser
 
 1. Download the repository from **Code → Download ZIP** and extract it.
@@ -21,6 +25,42 @@ Keep the HTML file at a stable location. Browser storage for local files can var
 | Browse a large collection | Search and filters cover the entire library. The grid displays up to 48 titles per page. |
 | Get suggestions | Open **Discover** and choose a category or genre. Ratings and favourites help prioritize related genres. |
 | Review activity | Open **Statistics**. Watch time is estimated at 24 minutes per episode. Logged increases include manual corrections. |
+
+## Screenshots
+
+**Discover in Cyberpunk** · Browse recommendations, filter by genre, hide sequels, and add a title straight to your watchlist. Choose a category such as Trending, This season, Airing now, or Upcoming.
+
+![Discover in Cyberpunk with a featured title and a row of recommendations](screenshots/discover.jpg)
+
+<table>
+<tr><th>Mobile library · Spirited Garden</th><th>Appearance settings · Washi Paper</th></tr>
+<tr>
+<td width="33%" valign="top"><img src="screenshots/mobile.jpg" alt="Two-column phone layout with bottom navigation" width="100%"></td>
+<td width="67%" valign="top"><img src="screenshots/appearance.jpg" alt="Theme preset, accent picker, background URL and live preview" width="100%"></td>
+</tr>
+</table>
+
+The screenshots use a demonstration library with sample ratings and catalogue artwork from [AniList](https://anilist.co/). Your library starts empty. Click an image to inspect it at full size.
+
+## Themes
+
+Open **Appearance** in the sidebar or bottom navigation. Pick one of **20 presets**, preview it, then choose **Save appearance**. You can also set an accent colour and an optional background image URL. Settings stay in the current browser. A custom background needs a reachable image host.
+
+| Style | Presets |
+| --- | --- |
+| Dark | Midnight Sakura, Crimson Night, Obsidian Gold, Void Eclipse |
+| Light | Japanese Minimal, Pastel Dream, Washi Paper, Solar Commons |
+| Nature | Koi Pond (A Silent Voice), Summer Sketchbook, Spirited Garden, Anemone Sunshine |
+| Neon | Cyberpunk, Pixel Dusk, Neon Synthwave, Phosphor Terminal |
+| Decorative | Haveli & Sarson, Aurora Glass, Brass & Steam, Festival Night |
+
+## More ways to use the archive
+
+- **Surprise me** picks a random title from your watchlist. **Favourites** keeps your picks together across watch statuses.
+- Switch between **Grid** and **List**, sort by title or rating, or choose **My list order** to drag cards in the unfiltered collection. Use **Select** for bulk actions.
+- Use **On hold** to pause a series or **Dropped** to keep a record of shows you stopped watching.
+- Open **Library tools** to check upcoming episodes for titles you are watching, exclude genres from recommendations, or reset dismissed titles.
+- Open **More** to look up missing genres, retry posters, or detect media types. Catalogue matches can be incomplete, so check details before relying on them.
 
 ## Back up and restore
 
