@@ -1,58 +1,54 @@
 # Anime Archive
 
-**[Open Anime Archive in your browser](https://marsh-bambusha.github.io/anime-archive/)**
+Track episodes, rate seasons, and find your next series in a personal anime library that runs entirely in the browser. The app ships as one HTML file and works without an account or build step.
 
-A personal anime library that runs in a single HTML file. Track episodes and seasons, rate shows, and find something to watch next. Each browser profile starts with an empty library. No account, build step, or server is required.
+**[Launch Anime Archive](https://marsh-bambusha.github.io/anime-archive/)** · [Download ZIP](https://github.com/Marsh-bambusha/anime-archive/archive/refs/heads/main.zip) · [Code guide](CODE_GUIDE.md)
 
-![Anime Archive desktop library in Midnight Sakura with title cards, ratings, status filters and genre chips](screenshots/library.jpg)
+![Desktop library in Midnight Sakura showing poster cards, ratings, watch status and genre filters](screenshots/library.jpg)
 
-**[Download the latest ZIP](https://github.com/Marsh-bambusha/anime-archive/archive/refs/heads/main.zip)** · [Themes](#themes) · [Screenshots](#screenshots) · [Backup and restore](#back-up-and-restore) · [Code guide](CODE_GUIDE.md)
+[Setup](#setup) · [Screenshots](#screenshots) · [Example results](#example-results) · [Architecture](#architecture) · [Backups](#backups) · [Development](#development)
 
-## Start online
+## Setup
 
-[Launch the live app](https://marsh-bambusha.github.io/anime-archive/) and choose **Add anime**. No download or sign-in is required. Bookmark the site and return in the same browser profile to keep using your library.
+### Use the hosted app
 
-The website and a downloaded copy store their libraries separately. To move your collection, export JSON from the original copy, then open **Library tools → Merge new titles → Choose file** on the website. Keep a separate backup before clearing browser data.
+1. [Open Anime Archive](https://marsh-bambusha.github.io/anime-archive/) and choose **Add anime**.
+2. Enter a title. Choose a catalogue match or fill in the details yourself. Use **Add many** to paste several titles, one per line.
+3. Save a title to **Watchlist**, select **Start**, then use **+1 ep** as you watch. With a known episode total, the final increment marks the title completed.
 
-## Run a downloaded copy
+Return in the same browser profile to see your collection. To bring an existing library across, use [JSON import](#backups).
 
-1. Download the repository from **Code → Download ZIP** and extract it.
-2. Open [index.html](index.html) in a modern desktop browser. Chrome or Edge is recommended for automatic JSON file backups.
-3. Choose **Add anime**, enter a title, and select a catalogue result or save your own details. Use **Add many** to paste one title per line.
-4. Open **Library tools** and export a JSON copy before moving to another browser, profile, or computer.
+### Run a local copy
 
-Keep the HTML file at a stable location. Browser storage for local files can vary by browser and file location. Renaming or moving the app can make an existing library appear empty. Return to the original file and profile to export your data.
+[Download the ZIP](https://github.com/Marsh-bambusha/anime-archive/archive/refs/heads/main.zip), extract it, and open **index.html** in a modern browser. Only that file is required. Chrome or Edge is recommended for automatic JSON file backups.
 
-## Everyday use
-
-| Goal | How to do it |
-| --- | --- |
-| Track progress | Start a watchlist title and use **+1 ep**. A known episode total lets the app mark it completed. |
-| Manage a franchise | Open **Options → Edit** and add parts with their own format, status, progress, year, and rating. |
-| Find a title | Press **/** to focus search. Try `rating:>=8 #action`, `is:unrated`, or `"space travel" -horror`. |
-| Browse a large collection | Search and filters cover the entire library. The grid displays up to 48 titles per page. |
-| Get suggestions | Open **Discover** and choose a category or genre. Ratings and favourites help prioritize related genres. |
-| Review activity | Open **Statistics**. Watch time is estimated at 24 minutes per episode. Logged increases include manual corrections. |
+> [!IMPORTANT]
+> The hosted site and a downloaded copy use separate browser storage. Moving a local HTML file can also change which library the browser opens. Export your collection before moving files, switching profiles, or clearing site data.
 
 ## Screenshots
 
-**Discover in Cyberpunk** · Browse recommendations, filter by genre, hide sequels, and add a title straight to your watchlist. Choose a category such as Trending, This season, Airing now, or Upcoming.
+### Discover
 
-![Discover in Cyberpunk with a featured title and a row of recommendations](screenshots/discover.jpg)
+Filter by genre, hide sequels, and browse trending, seasonal, or upcoming titles. Favourites and highly rated shows help rank suggestions. The featured recommendation and results below use the **Cyberpunk** theme.
+
+![Discover with a featured recommendation, category controls and a row of anime posters](screenshots/discover.jpg)
+
+### Mobile and appearance
 
 <table>
-<tr><th>Mobile library · Spirited Garden</th><th>Appearance settings · Washi Paper</th></tr>
+<tr><th>Mobile library · Spirited Garden</th><th>Appearance · Washi Paper</th></tr>
 <tr>
-<td width="33%" valign="top"><img src="screenshots/mobile.jpg" alt="Two-column phone layout with bottom navigation" width="100%"></td>
-<td width="67%" valign="top"><img src="screenshots/appearance.jpg" alt="Theme preset, accent picker, background URL and live preview" width="100%"></td>
+<td width="33%" valign="top"><img src="screenshots/mobile.jpg" alt="Mobile library with two columns and bottom navigation" width="100%"></td>
+<td width="67%" valign="top"><img src="screenshots/appearance.jpg" alt="Appearance controls for the theme, accent colour and background image" width="100%"><p>Open <strong>Appearance</strong> to preview a preset, choose an accent colour, or enter a background image URL. Select <strong>Save appearance</strong> to keep the settings in this browser.</p></td>
 </tr>
 </table>
 
-The screenshots use a demonstration library with sample ratings and catalogue artwork from [AniList](https://anilist.co/). Your library starts empty. Click an image to inspect it at full size.
+The gallery uses a demonstration library with sample ratings and artwork from [AniList](https://anilist.co/). A new library starts empty.
 
-## Themes
+### Themes
 
-Open **Appearance** in the sidebar or bottom navigation. Pick one of **20 presets**, preview it, then choose **Save appearance**. You can also set an accent colour and an optional background image URL. Settings stay in the current browser. A custom background needs a reachable image host.
+<details>
+<summary>Browse all 20 presets</summary>
 
 | Style | Presets |
 | --- | --- |
@@ -62,31 +58,81 @@ Open **Appearance** in the sidebar or bottom navigation. Pick one of **20 preset
 | Neon | Cyberpunk, Pixel Dusk, Neon Synthwave, Phosphor Terminal |
 | Decorative | Haveli & Sarson, Aurora Glass, Brass & Steam, Festival Night |
 
-## More ways to use the archive
+</details>
 
-- **Surprise me** picks a random title from your watchlist. **Favourites** keeps your picks together across watch statuses.
-- Switch between **Grid** and **List**, sort by title or rating, or choose **My list order** to drag cards in the unfiltered collection. Use **Select** for bulk actions.
-- Use **On hold** to pause a series or **Dropped** to keep a record of shows you stopped watching.
-- Open **Library tools** to check upcoming episodes for titles you are watching, exclude genres from recommendations, or reset dismissed titles.
-- Open **More** to look up missing genres, retry posters, or detect media types. Catalogue matches can be incomplete, so check details before relying on them.
+## Example results
 
-## Back up and restore
+Try these three fictional entries in an empty library. Enter the genre as a tag and leave Lantern Run unrated.
 
-**Browser recovery** runs automatically when the library changes. In **Library tools → Local recovery copies**, download a snapshot to inspect or import it. Clearing site data can erase both the library and these copies. Keep a separate file backup.
+| Title | Genre | Status | Episodes watched | Rating |
+| --- | --- | --- | ---: | ---: |
+| Orbit Express | Action | Completed | 12 / 12 | 9 |
+| Paper Planets | Drama | Watching | 3 / 10 | 8 |
+| Lantern Run | Action | Watchlist | 0 / 6 | — |
 
-**Automatic JSON backup** is optional. Under **Library tools**, choose an automatic backup file outside the project. Use a new filename for the first backup. The app remembers the file in supported browsers and checks write access on reopening. If prompted, choose **Allow updates**. If the file changed elsewhere, compare the two copies before choosing a new destination.
+<img align="right" width="245" src="screenshots/statistics.jpg" alt="Statistics for the sample library showing 15 episodes, 6.0 hours and 33% completion">
 
-**Manual export** creates a portable JSON copy. **Merge new titles** skips recognized duplicates and preserves existing entries. **Restore entire library** replaces the collection after confirmation. Export first and check the title count afterward. Supported imports include Archive JSON, MyAnimeList XML, and AniList MediaListCollection JSON.
+### Search the collection
 
-**Shared-folder sync** is a separate manual action. Use one device at a time and wait for your folder provider to finish syncing. Avoid using one file for both automatic backup and manual sync.
+Select **All titles**, clear other filters, then press **/** to focus search. Try each query separately.
 
-## Privacy and offline use
+| Query | Matching title |
+| --- | --- |
+| `rating:>=8 #action` | Orbit Express |
+| `status:watching` | Paper Planets |
+| `is:unrated` | Lantern Run |
+| `-#action` | Paper Planets |
 
-- The HTML includes the application and theme artwork. Library entries, personal ratings, notes, file permissions, and cached posters stay outside the source file.
-- Browsing and editing saved entries work offline. Posters cache as you browse. New artwork, catalogue lookups, recommendations, and release dates need a connection.
-- Online features can send titles, search terms, identifiers, and image requests to AniList, Kitsu, Tenrai, Jikan, image hosts, or the AllOrigins proxy. Some lookups run automatically for missing metadata. JSON backups include personal notes and poster URLs.
-- The repository allowlist excludes exports, backups, and other unlisted files. Never paste real library data into the app source or force-add personal files.
+### Read the statistics
+
+Open **Statistics** to see **15 episodes** and **6.0 estimated hours**. The app counts 12 completed episodes plus 3 in progress and estimates 24 minutes per episode.
+
+**33% completion** means one of three titles is finished. The yearly recap counts recorded progress changes, so entries added with existing progress can contribute to the total without appearing in the recap.
+
+<br clear="right">
+
+## Architecture
+
+GitHub Pages serves the same [index.html](index.html) that you can open locally. The browser handles editing, filtering, statistics, and persistence.
+
+```mermaid
+flowchart TD
+    Pages["GitHub Pages"] --> App["Anime Archive · index.html"]
+    File["Local HTML file"] --> App
+    subgraph Browser["Browser"]
+        App --> UI["Library · Discover · Statistics"]
+        UI <--> State["Collection and filters"]
+        State <-->|"Load and save"| Storage["localStorage · library and settings"]
+        State -->|Snapshots| DB["IndexedDB · recovery, covers and file handles"]
+        UI <-->|"Cached artwork"| DB
+    end
+    State <-->|"Import and export"| JSON["User-selected JSON file"]
+    UI <-->|"Online lookups"| APIs["Anime catalogues and image hosts"]
+```
+
+- **Library** applies search and filters across the full collection before rendering up to 48 cards per page. Each season can have its own progress, rating, and format under **Options → Edit**.
+- **Offline use** supports browsing and editing in an open app or downloaded copy. Posters cache as you browse. Loading the hosted page for the first time, fetching new artwork, and checking upcoming episodes require a connection.
+- **Network requests** can send titles, identifiers, search terms, and image URLs to AniList, Kitsu, Tenrai, Jikan, image hosts, or the AllOrigins proxy. Some lookups run automatically for missing metadata.
+
+## Backups
+
+| Task | What to do |
+| --- | --- |
+| Move a library | Export JSON from the original copy. In the destination, open **Library tools → Merge new titles → Choose file**. Verify the title count. Recognized duplicates are skipped. |
+| Recover an earlier version | Download a snapshot from **Library tools → Local recovery copies**. Export the current library before using **Restore entire library**, which replaces existing entries after confirmation. |
+| Keep an external backup | Choose an automatic JSON backup file in **Library tools**. Use a new filename and check the saved status. Supported browsers remember the file and may ask you to **Allow updates** again. |
+| Use a shared folder | Sync manually, one device at a time. Wait for the folder provider to finish syncing. Keep the sync file separate from the automatic backup. |
+
+Imports support Anime Archive JSON, MyAnimeList XML, and AniList MediaListCollection JSON. Archive exports include notes and poster URLs. Keep them private. Clearing browser data can erase both the library and its local recovery copies.
 
 ## Development
 
-Edit [index.html](index.html) directly. See the [code guide](CODE_GUIDE.md) for the storage model, main functions, and a regression checklist. Use a separate test browser profile so experiments cannot modify your personal library.
+```sh
+git clone https://github.com/Marsh-bambusha/anime-archive.git
+cd anime-archive
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [the local preview](http://127.0.0.1:8000/) and edit [index.html](index.html). Python 3 is optional and only used here to serve the static files. Use an isolated browser profile for tests. The [code guide](CODE_GUIDE.md) maps the main functions and includes a regression checklist.
+
+GitHub Pages publishes the repository root from `main`. Keep personal exports, backups, and test profiles out of Git.

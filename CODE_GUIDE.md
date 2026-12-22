@@ -84,4 +84,4 @@ Use an isolated browser profile and synthetic records. Keep all test exports out
 
 ## Publishing safely
 
-Review git status and git diff --cached --name-only before pushing. The root allowlist includes only index.html, README.md, CODE_GUIDE.md, and .gitignore, plus four named JPEG images under screenshots/. Capture those images with synthetic library records in a clean profile. Review any new allowlist entry individually. Keep private exports, local paths, and test browser profiles outside version control.
+Review git status and git diff --cached --name-only before pushing. The root allowlist includes only index.html, README.md, CODE_GUIDE.md, and .gitignore, plus five named JPEG images under screenshots/. Capture those images with synthetic library records in a clean profile. Review any new allowlist entry individually. Keep private exports, local paths, and test browser profiles outside version control.
