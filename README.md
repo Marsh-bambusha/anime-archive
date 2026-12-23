@@ -136,3 +136,9 @@ python -m http.server 8000 --bind 127.0.0.1
 Open [the local preview](http://127.0.0.1:8000/) and edit [index.html](index.html). Python 3 is optional and only used here to serve the static files. Use an isolated browser profile for tests. The [code guide](CODE_GUIDE.md) maps the main functions and includes a regression checklist.
 
 GitHub Pages publishes the repository root from `main`. Keep personal exports, backups, and test profiles out of Git.
+
+## Optional Google sign-in
+
+On the [hosted app](https://marsh-bambusha.github.io/anime-archive/), choose **Sign in** to personalize your account panel. **Account → Sign out**, reloading the page or session expiry clears your greeting. The downloaded HTML works as a guest.
+
+All users of the same browser profile share its local library. Signing in provides no access control, separate libraries or cloud sync. Keep your JSON backups. See the [privacy policy](https://marsh-bambusha.github.io/anime-archive/?privacy).

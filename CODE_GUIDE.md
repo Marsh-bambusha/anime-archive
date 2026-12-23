@@ -85,3 +85,11 @@ Use an isolated browser profile and synthetic records. Keep all test exports out
 ## Publishing safely
 
 Review git status and git diff --cached --name-only before pushing. The root allowlist includes only index.html, README.md, CODE_GUIDE.md, and .gitignore, plus five named JPEG images under screenshots/. Capture those images with synthetic library records in a clean profile. Review any new allowlist entry individually. Keep private exports, local paths, and test browser profiles outside version control.
+
+## Google profile
+
+The final closure in index.html adds the profile button only on the configured GitHub Pages origin. Opening it loads Google Identity Services on demand. The callback uses Web Crypto and Google public keys to verify the signature, issuer, audience, subject presence, expiration and per-attempt nonce. Closing the dialog invalidates pending callbacks. The greeting stays in memory until logout, reload or expiry.
+
+This is a display feature. Never use the browser state to authorize access to protected resources. Future server features must verify credentials on the server. The library and backup paths are independent of identity.
+
+For another deployment, register its exact HTTPS origin in a Google Web client and replace the origin guard, public client ID and privacy contact. Never embed a client secret. Check the privacy view with ?privacy, guest access while offline, cancellation, a valid login and sign-out. Verify that each leaves library contents unchanged.
