@@ -1876,8 +1876,8 @@ body #discoverPage #discoverResults{grid-template-columns:repeat(2,minmax(0,1fr)
 <p><strong>Your collection stays in your own Google Drive.</strong> The developer has no direct access to it. Your browser syncs directly with Google.</p>
 <p>Google asks for permission to read, create and delete Anime Archive’s own hidden app data. This permission gives the app no access to your other Drive files.</p>
 <p>We request an account ID to match your library across devices. We don’t request your name, photo or email. Your guest library stays separate unless you choose to copy it.</p>
-<button type="button" hidden id="googleSlot">Sign in with Google</button>
-<div hidden id="driveActions"><button type="button" id="driveSync">Sync now</button> <button type="button" hidden id="copyGuest">Copy guest library</button><p>Changes sync automatically. Sign in again after reloading. On shared devices, sign out before leaving.</p></div>
+<label id="rememberChoice" style="display:flex;align-items:center;gap:8px;margin:14px 0"><input id="rememberDrive" type="checkbox" checked style="width:auto;min-height:0">Stay signed in on this device</label><p>Turn this off on shared devices. To resume sync, this browser remembers your account ID and briefly redirects to Google when you reopen the site.</p><button type="button" hidden id="googleSlot">Sign in with Google</button>
+<div hidden id="driveActions"><button type="button" id="driveSync">Sync now</button> <button type="button" hidden id="copyGuest">Copy guest library</button><p>Changes sync automatically. Sign out to stop automatic sign-in on this device. On shared devices, sign out before leaving.</p></div>
 <button id="logoutGoogle" type="button" hidden>Sign out</button>
 <p><a href="?privacy" target="_blank" rel="noopener" style="color:inherit">Privacy policy</a></p>
 <form method="dialog"><button>Close</button></form>
@@ -1886,7 +1886,7 @@ body #discoverPage #discoverResults{grid-template-columns:repeat(2,minmax(0,1fr)
 <h2 id="privacyHeading">Anime Archive privacy policy</h2>
 <p>Guest libraries, settings and cached artwork use browser storage. File backups go to the location you choose. People with access to this browser profile or those files can read them. Clear site data to remove local records and delete separate backups individually.</p>
 <p>GitHub Pages serves this site. Online lookup, recommendations and artwork requests can share search terms, title information, identifiers or image URLs with catalogue providers, proxies and image hosts including AniList, Jikan, Kitsu, Tenrai and AllOrigins. Network services receive connection details such as your IP address.</p>
-<p>Opening Sign in loads Google Identity Services. With permission, Anime Archive uses a stable Google account ID to connect your library to private app storage in Google Drive. The app requests no email or profile scope. Your browser exchanges sync data directly with Google. The developer has no direct access to your Drive library. Signed-in titles, ratings, notes, progress, history, poster links and deletion markers sync directly to Google. Ordinary Drive files are outside the requested permission. Guest titles transfer only when you choose to copy or import them. Access tokens stay in memory. Unsent edits remain in browser storage until synced. Sign out to return to guest mode. Google manages its own session. To remove all cloud records, sign out on every device and delete hidden app data in Google Drive settings. Clear site data to remove local queues after backing up any guest data.</p>
+<p>Opening Sign in loads Google Identity Services. With permission, Anime Archive uses a stable Google account ID to connect your library to private app storage in Google Drive. The app requests no email or profile scope. Your browser exchanges sync data directly with Google. The developer has no direct access to your Drive library. Signed-in titles, ratings, notes, progress, history, poster links and deletion markers sync directly to Google. Ordinary Drive files are outside the requested permission. Guest titles transfer only when you choose to copy or import them. When Stay signed in is enabled, this browser saves your account ID for automatic sign-in until you sign out. Google returns a short-lived access token through a URL fragment that the app removes immediately. The app never saves tokens to browser storage. Unsent edits remain in browser storage until synced. Sign out to return to guest mode. Google manages its own session. To remove all cloud records, sign out on every device and delete hidden app data in Google Drive settings. Clear site data to remove local queues after backing up any guest data.</p>
 <p>Contact trackabit.app@gmail.com about privacy or removal questions.</p>
 <a href="./" style="color:inherit">Return to Anime Archive</a>
 </dialog>
@@ -3850,6 +3850,7 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
     clearTimeout(wake)
     report(s,'Session expired. Sign in again to sync pending edits.','Reconnect')
     sync.textContent='Reconnect'
+    if(dialog.open)loadGoogle().catch(()=>{})
   }
   async function request(s,url,options={}){
     if(!valid(s))throw Error()
@@ -4006,11 +4007,11 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
       }
     }finally{s.busy=false;schedule(s,retry)}
   }
-  async function connect(response){
+  async function connect(response,expected=null){
     const token=response.access_token
-    if(!token||!google.accounts.oauth2.hasGrantedAllScopes(response,scope))throw Error()
+    if(!token||(!expected&&!google.accounts.oauth2.hasGrantedAllScopes(response,scope)))throw Error()
     const user=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(12000)}).then(r=>r.json())
-    if(!user.sub||!dialog.open)throw Error()
+    if(!user.sub||!dialog.open||(expected&&(user.sub!==expected||saved()!==expected)))throw Error()
     if(session&&user.sub!==session.sub)throw Error('different')
     if(!session){
       if(locked||dirty||localStorage.getItem(STORE)!==baseline)throw Error()
@@ -4025,7 +4026,7 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
         if(!lock){reject(Error('tab'));return}
         resolve();return hold
       }).catch(reject))
-      if(!dialog.open||session||dirty||locked){release();return}
+      if(!dialog.open||session||dirty||locked||(expected&&saved()!==expected)){release();throw Error()}
       session={sub:user.sub,writer,key,pending,files:new Map(),clock:0,guest:anime,ready:false,release}
       driveSave=record
       enabled=false
@@ -4034,6 +4035,15 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
       display([])
     }
     const s=session
+    s.remember=remember.checked
+    try{
+      if(s.remember)localStorage.setItem(remembered,s.sub)
+      else forget()
+    }catch{
+      s.remember=false
+      showToast('Browser storage unavailable. Sign-in may not persist.')
+    }
+    el('rememberChoice').style.display='none'
     s.token=token
     clearTimeout(s.expiry)
     s.expiry=setTimeout(()=>pause(s),Math.max(1,Number(response.expires_in)-30)*1000)
@@ -4074,6 +4084,7 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
   logout.onclick=()=>{
     if(dirty||locked)return alert('Export unsaved changes before reloading.')
     if(session.pending.size&&!confirm('Changes are still queued on this browser. Sign in here again with the same account to finish syncing. Sign out?'))return
+    try{forget()}catch{return alert('Could not clear the saved sign-in. Check browser storage permissions and retry.')}
     session.token=''
     location.reload()
   }
@@ -4082,7 +4093,8 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
   dialog.addEventListener('close',()=>{++attempt})
   entry.onclick=async()=>{
     dialog.showModal()
-    if(session)return
+    if(session&&valid(session))return
+    if(session){await loadGoogle().catch(()=>{status.textContent='Reconnect to the internet and reopen this panel.'});return}
     status.textContent='Connecting to Google…'
     try{
       await loadGoogle()
@@ -4093,6 +4105,63 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
   }
   addEventListener('online',()=>{if(session)schedule(session,0)})
   document.addEventListener('visibilitychange',()=>{if(session&&!document.hidden)schedule(session,0)})
+  const remember=el('rememberDrive')
+  const remembered='animeArchiveRememberedSub', transaction='animeArchiveRestore'
+  const callback='https://marsh-bambusha.github.io/anime-archive/'
+  const saved=()=>{try{return localStorage.getItem(remembered)}catch{return null}}
+  function forget(){
+    localStorage.removeItem(remembered)
+    try{sessionStorage.removeItem(transaction)}catch{}
+  }
+  function redirect(sub){
+    const state=crypto.randomUUID()
+    sessionStorage.setItem(transaction,JSON.stringify({state,sub,at:Date.now()}))
+    const params=new URLSearchParams({client_id:client,redirect_uri:callback,response_type:'token',
+      scope:'openid '+scope,include_granted_scopes:'false',prompt:'none',login_hint:sub,state})
+    location.replace('https://accounts.google.com/o/oauth2/v2/auth?'+params)
+  }
+  function reconnect(){
+    entry.textContent='Reconnect'
+    entry.title='Google needs confirmation. Your guest library is open.'
+    showToast('Google Drive is paused. Choose Reconnect to resume. You’re viewing the guest library.')
+  }
+  async function restore(){
+    if(location.pathname!=='/anime-archive/'||new URLSearchParams(location.search).has('privacy'))return
+    const args=new URLSearchParams(location.hash.slice(1))
+    const query=new URLSearchParams(location.search)
+    const returned=args.has('access_token')||args.has('error')||query.has('error')||args.has('state')
+    if(returned)history.replaceState(null,'',location.pathname)
+    const sub=saved()
+    if(!sub)return
+    try{
+      const pending=JSON.parse(sessionStorage.getItem(transaction)||'null')
+      sessionStorage.removeItem(transaction)
+      if(!returned){
+        if(!navigator.onLine||locked||pending&&Date.now()-pending.at<60000)return reconnect()
+        redirect(sub)
+        return
+      }
+      if(!pending||pending.sub!==sub||pending.state!==args.get('state')||Date.now()-pending.at>300000||
+         !args.get('scope')?.split(' ').includes(scope)||!args.get('access_token')||!(Number(args.get('expires_in'))>30))return reconnect()
+      status.textContent='Restoring your Google Drive library…'
+      dialog.showModal()
+      await connect(Object.fromEntries(args),sub)
+      if(session?.ready&&dialog.open)dialog.close()
+    }catch{
+      if(!session){if(dialog.open)dialog.close();reconnect()}
+    }
+  }
+  addEventListener('storage',e=>{
+    if(session?.remember&&(e.key===remembered||e.key===null)&&saved()!==session.sub){
+      session.token=''
+      if(!dirty&&!locked)location.reload()
+      else report(session,'Account changed. Export unsaved edits before reloading.','Paused')
+    }
+  })
+  addEventListener('pageshow',e=>{
+    if(e.persisted&&session?.remember&&saved()!==session.sub)location.reload()
+  })
+  restore()
   addEventListener('beforeunload',e=>{if(session?.token&&session.pending.size){e.preventDefault();e.returnValue=''}})
 })()
 </script></body></html>
