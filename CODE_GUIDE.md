@@ -86,10 +86,17 @@ Use an isolated browser profile and synthetic records. Keep all test exports out
 
 Review git status and git diff --cached --name-only before pushing. The root allowlist includes only index.html, README.md, CODE_GUIDE.md, and .gitignore, plus five named JPEG images under screenshots/. Capture those images with synthetic library records in a clean profile. Review any new allowlist entry individually. Keep private exports, local paths, and test browser profiles outside version control.
 
-## Google profile
+## Google Drive sync
 
-The final closure in index.html adds the profile button only on the configured GitHub Pages origin. Opening it loads Google Identity Services on demand. The callback uses Web Crypto and Google public keys to verify the signature, issuer, audience, subject presence, expiration and per-attempt nonce. Closing the dialog invalidates pending callbacks. The greeting stays in memory until logout, reload or expiry.
+The final closure in index.html enables Google Identity Services on the configured Pages origin. The OAuth token client requests openid, email, profile and drive.appdata. Google userinfo supplies the account ID. The browser keeps the access token in memory, and Drive enforces access. Reloading returns to guest mode. No service credentials or refresh tokens ship with the app.
 
-This is a display feature. Never use the browser state to authorize access to protected resources. Future server features must verify credentials on the server. The library and backup paths are independent of identity.
+After sign-in, connect obtains a Web Lock for the account and switches flushSave to driveSave. The original guest array remains separate. Guest file writes, recovery and shared-folder controls stay out of the Drive path. Only an explicit guest copy or import adds local titles. Sign-out reloads the guest library.
 
-For another deployment, register its exact HTTPS origin in a Google Web client and replace the origin guard, public client ID and privacy contact. Never embed a client secret. Check the privacy view with ?privacy, guest access while offline, cancellation, a valid login and sign-out. Verify that each leaves library contents unchanged.
+- record compares the current array against the last displayed baseline and saves changed rows to localStorage under archiveQueue plus the Google subject. A separate writer key identifies this browser. Storage errors keep the unsaved warning active.
+- run reads private appDataFolder files on login, after edits, on reconnect or visibility changes, and every 45 seconds. readFiles reuses unchanged versions. writeRows creates one file per writer with a multipart upload and updates its contents with PATCH. A successful write acknowledges only the rows sent.
+- combine selects the highest logical counter per title ID, breaking ties by writer ID. A null row preserves a deletion. The empty ID carries custom order. Detected overlapping queued edits prompt for a choice. Truly simultaneous writes converge deterministically at title granularity. Different fields on one title do not merge independently. Old writer files can retain earlier data, so use Drive’s hidden app data removal for full deletion.
+- The signed-in import path records the merged or restored library before rendering. Keep the guest STORE key and backup destinations separate. Browser storage quotas apply to the pending queue. Never clear it on a failed upload.
+
+For another deployment, enable Google Drive API, configure the scopes above and authorize the exact HTTPS origin in a Web OAuth client. Replace the origin guard, public client ID and privacy contact. Never embed a client secret.
+
+Test with disposable accounts and isolated browsers. Check empty-account login, copying a guest library, a rating on device A, offline edits on B, simultaneous changes, deletion, token expiry, JSON merge, sign-out and reopening. Compare the original guest JSON and verify a second account sees none of the first account’s library.

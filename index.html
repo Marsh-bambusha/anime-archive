@@ -1873,17 +1873,18 @@ body #discoverPage #discoverResults{grid-template-columns:repeat(2,minmax(0,1fr)
 <dialog id="profileDialog" aria-labelledby="profileTitle" style="width:min(400px,94vw);padding:24px;overflow-wrap:anywhere">
 <h2 id="profileTitle">Anime Archive</h2>
 <p id="profileStatus" role="status"></p>
-<p>Sign in to personalize your greeting until you reload or your session expires. Everyone using this browser profile shares the same library. Signing in won’t lock or sync it.</p>
-<div id="googleSlot"></div>
+<p>Sign in to sync your collection across devices using private Google Drive app storage. Your guest library stays separate. You can copy it after signing in.</p>
+<button type="button" hidden id="googleSlot">Sign in with Google</button>
+<div hidden id="driveActions"><button type="button" id="driveSync">Sync now</button> <button type="button" hidden id="copyGuest">Copy guest library</button><p>Changes sync automatically. Sign in again after reloading. On shared devices, sign out before leaving.</p></div>
 <button id="logoutGoogle" type="button" hidden>Sign out</button>
 <p><a href="?privacy" target="_blank" rel="noopener" style="color:inherit">Privacy policy</a></p>
 <form method="dialog"><button>Close</button></form>
 </dialog>
 <dialog id="privacyNotice" aria-labelledby="privacyHeading" style="padding:24px;width:min(610px,94vw);max-height:85vh;overflow:auto">
 <h2 id="privacyHeading">Anime Archive privacy policy</h2>
-<p>Your library, ratings, settings and cached artwork stay in browser storage. File backups go to the location you choose. People with access to this browser profile or those files can read them. Clear site data to remove local records and delete separate backups individually.</p>
+<p>Guest libraries, settings and cached artwork use browser storage. File backups go to the location you choose. People with access to this browser profile or those files can read them. Clear site data to remove local records and delete separate backups individually.</p>
 <p>GitHub Pages serves this site. Online lookup, recommendations and artwork requests can share search terms, title information, identifiers or image URLs with catalogue providers, proxies and image hosts including AniList, Jikan, Kitsu, Tenrai and AllOrigins. Network services receive connection details such as your IP address.</p>
-<p>Opening Sign in loads Google Identity Services. If you continue, Google provides a signed identity credential which can include your name, email, photo URL and account identifier. Anime Archive checks it locally and uses your name for the greeting. The app saves no credential or profile to disk and sends no collection to Google for sign-in. Sign out or reload to clear the greeting. Google manages its own account session.</p>
+<p>Opening Sign in loads Google Identity Services. With permission, Anime Archive uses your Google account ID and email to connect your library to private app storage in Google Drive. Signed-in titles, ratings, notes, progress, history, poster links and deletion markers sync directly to Google. Ordinary Drive files are outside the requested permission. Guest titles transfer only when you choose to copy or import them. Access tokens stay in memory. Unsent edits remain in browser storage until synced. Sign out to return to guest mode. Google manages its own session. To remove all cloud records, sign out on every device and delete hidden app data in Google Drive settings. Clear site data to remove local queues after backing up any guest data.</p>
 <p>Contact trackabit.app@gmail.com about privacy or removal questions.</p>
 <a href="./" style="color:inherit">Return to Anime Archive</a>
 </dialog>
@@ -2027,7 +2028,7 @@ function enqueueFile(raw){
  if(!window.showSaveFilePicker)return
  fileQueue=fileQueue.then(async()=>{
   await fileReady
-  if(!enabled||!destination||locked||raw!==baseline||localStorage.getItem(STORE)!==raw)return
+  if(driveSave||!enabled||!destination||locked||raw!==baseline||localStorage.getItem(STORE)!==raw)return
   const d=destination,h=d.handle
   if(await h.queryPermission(rw)!=='granted'){
    enabled=false;fileStatus('Allow updates to '+h.name,true,true);return
@@ -2090,7 +2091,7 @@ function initializeFileBackup(){
  }
 }
 
-let dirty=false,baseline=null,locked=false,archiveDB,initial=new Map(),savingIssue=''
+let driveSave=null;let dirty=false,baseline=null,locked=false,archiveDB,initial=new Map(),savingIssue=''
 const labels={watchlist:'Watchlist',watching:'Watching',watched:'Watched',hold:'On hold',dropped:'Dropped'}
 const uid=()=>crypto.randomUUID()
 function warnSave(msg){savingIssue=msg;$('warning').hidden=false;$('warning').textContent=msg}
@@ -2138,6 +2139,7 @@ function snapshot(raw,key){
 }
 let copyRead=0
 function listCopies(){
+ if(driveSave)return
  const generation=++copyRead
  if(!archiveDB)return
  const store=archiveDB.transaction('copies').objectStore('copies'),r=store.openCursor()
@@ -2153,13 +2155,14 @@ function totalEp(a){return episodes(a)+a.seasons.reduce((n,s)=>n+episodes(s),0)}
 function flushSave(){
  if(!dirty||locked)return
  try{
- if(localStorage.getItem(STORE)!==baseline){locked=true;warnSave('Library changed in another tab. Export this tab’s edits before reloading. Saving paused.');return}
+ if(!driveSave&&localStorage.getItem(STORE)!==baseline){locked=true;warnSave('Library changed in another tab. Export this tab’s edits before reloading. Saving paused.');return}
  const before=initial
  for(const a of anime){const old=before.get(a.id);if(old===undefined)continue
  const n=totalEp(a)-old
  if(n>0){a.updated=Date.now();a.history=[...(a.history||[]),{at:a.updated,n}]}}
  const raw=JSON.stringify(anime)
  initial=new Map(anime.map(a=>[a.id,totalEp(a)]))
+ if(driveSave){driveSave(anime);return}
  if(raw!==baseline){
  if(baseline&&baseline!=='[]')snapshot(baseline,'previous')
  localStorage.setItem(STORE,raw);baseline=raw;autoBackup(raw)
@@ -2201,6 +2204,7 @@ $('importFile').onchange=async e=>{
  if(!confirm(restore?'Replace '+anime.length+' entries with '+fresh.length+' entries? A backup download will start first.':'Add '+fresh.length+' new titles and skip '+(incoming.length-fresh.length)+' duplicates?'))return
  flushSave()
  if((locked||dirty)&&!restore)throw Error('Saving paused. Reload or restore a verified backup.')
+ if(driveSave){if(restore)download(baseline,'pre-restore.json');const next=restore?fresh:fresh.concat(anime);driveSave(next);anime=next;initial=new Map(anime.map(a=>[a.id,totalEp(a)]));idx=relMap=null;cardCache.clear();render();$('tools').close();return}
  const prev=localStorage.getItem(STORE)
  if(restore&&prev){download(prev,'pre-restore.json');snapshot(prev,'pre-restore')}
  if(!restore&&prev!==baseline)throw Error('Library changed. Reload first.')
@@ -2262,9 +2266,11 @@ async function queuePosterLookups(force=false){if(!navigator.onLine)return;
    }
    if(item.poster&&original&&!await validImage(item.poster))continue;if(!anime.includes(a)||a.customPoster||a.poster!==original||a.title.toLowerCase()!==key)continue;posterCache[key]={...item,failed:!item.poster,checkedAt:Date.now()};
    try{localStorage.setItem(POSTER_CACHE,JSON.stringify(posterCache))}catch(e){}
+   if(!anime.includes(a))continue
+   const changed=(item.poster&&a.poster!==item.poster)||(!a.japanese&&item.japanese)
    if(item.poster){a.poster=item.poster;found++;}else failed++;
    if(!a.japanese&&item.japanese)a.japanese=item.japanese;
-   save();updateCardPoster(a,item);done++;
+   if(changed)save();updateCardPoster(a,item);done++;
    const displayed=[...document.querySelectorAll('.poster img')].filter(img=>img.complete&&img.naturalWidth>0).length;
    status.textContent=`Finding posters… ${done}/${pending.length} · ${found} URLs found · ${displayed} images displayed`;
    await new Promise(r=>setTimeout(r,120));
@@ -3813,23 +3819,8 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
   entry.textContent='Sign in'
   entry.style.cssText='min-width:0;width:auto;padding:6px 10px;white-space:nowrap'
   el('addBtn').before(entry)
-  let name='', expiry=0, timer, generation=0, loading
-  function clearProfile(){
-    ++generation
-    clearTimeout(timer)
-    name=''
-    expiry=0
-    entry.textContent='Sign in'
-    logout.hidden=true
-    status.textContent='Signed out'
-    window.google?.accounts?.id?.disableAutoSelect()
-    dialog.close()
-  }
-  logout.onclick=clearProfile
-  document.addEventListener('visibilitychange',()=>{if(expiry && Date.now()>=expiry)clearProfile()})
-  dialog.addEventListener('close',()=>{++generation;slot.replaceChildren()})
   function loadGoogle(){
-    if(window.google?.accounts?.id)return Promise.resolve()
+    if(window.google?.accounts?.oauth2)return Promise.resolve()
     if(!loading)loading=new Promise((resolve,reject)=>{
       const script=document.createElement('script')
       const timeout=setTimeout(()=>{script.remove();reject()},12000)
@@ -3840,54 +3831,266 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
     }).finally(()=>{loading=null})
     return loading
   }
-  const bytes=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
-  const decode=s=>JSON.parse(new TextDecoder().decode(bytes(s)))
-  async function verify(token,nonce){
-    const parts=token.split('.')
-    if(parts.length!==3)throw Error()
-    const [header,payload,signature]=parts, h=decode(header)
-    if(h.alg!=='RS256'||!h.kid)throw Error()
-    const response=await fetch('https://www.googleapis.com/oauth2/v3/certs',{signal:AbortSignal.timeout(10000)})
-    const jwk=(await response.json()).keys.find(k=>k.kid===h.kid && k.kty==='RSA')
-    const alg='RSASSA-PKCS1-v1_5'
-    const key=await crypto.subtle.importKey('jwk',jwk,{name:alg,hash:'SHA-256'},false,['verify'])
-    if(!await crypto.subtle.verify(alg,key,bytes(signature),new TextEncoder().encode(header+'.'+payload)))throw Error()
-    const p=decode(payload)
-    if(!['accounts.google.com','https://accounts.google.com'].includes(p.iss)||p.aud!==client||!p.sub||
-       p.nonce!==nonce||!Number.isFinite(p.exp)||p.exp*1000<=Date.now())throw Error()
-    return p
+  const scope='https://www.googleapis.com/auth/drive.appdata'
+  const api='https://www.googleapis.com/drive/v3/files'
+  const actions=el('driveActions'), copy=el('copyGuest'), sync=el('driveSync')
+  let session=null, attempt=0, loading, wake
+  const valid=s=>!!s&&session===s && !!s.token
+  function report(s,message,label='Account'){
+    if(session!==s)return
+    status.textContent=s.email+' · '+message
+    entry.textContent=label
+    entry.title=message
+    el('automatic').textContent=message
   }
+  function pause(s){
+    s.token=''
+    clearTimeout(wake)
+    report(s,'Session expired. Sign in again to sync pending edits.','Reconnect')
+    sync.textContent='Reconnect'
+  }
+  async function request(s,url,options={}){
+    if(!valid(s))throw Error()
+    const response=await fetch(url,{...options,signal:AbortSignal.timeout(25000),
+      cache:'no-store',headers:{...options.headers,Authorization:'Bearer '+s.token}})
+    if(response.status===401)pause(s)
+    if(!response.ok||!valid(s))throw Error()
+    return response.json()
+  }
+
+  // Each browser owns one Drive file per account. A row is [id, counter, value].
+  // Null is a deletion. The empty id holds custom display order.
+  function combine(files){
+    const winners=new Map()
+    let clock=0
+    for(const {writer,rows} of files){
+      if(typeof writer!=='string'||!Array.isArray(rows))throw Error()
+      for(const [id,n,value] of rows){
+        if(typeof id!=='string'||!Number.isSafeInteger(n)||n<1)throw Error()
+        if(id===''?!Array.isArray(value):value!==null&&(value?.id!==id||!value.title))throw Error()
+        const old=winners.get(id)
+        if(!old||n>old.n||(n===old.n&&writer>old.writer))winners.set(id,{n,writer,value})
+        clock=Math.max(clock,n)
+      }
+    }
+    const order=new Map((winners.get('')?.value||[]).map((id,i)=>[id,i]))
+    const items=[]
+    for(const [id,row] of winners)if(id && row.value)items.push(normalize(row.value))
+    items.sort((a,b)=>(order.get(a.id)??Infinity)-(order.get(b.id)??Infinity)||a.id.localeCompare(b.id))
+    return {items,clock,winners}
+  }
+  function schedule(s,delay=900){
+    if(!valid(s))return
+    clearTimeout(wake)
+    wake=setTimeout(()=>run(s),delay)
+  }
+  function record(next){
+    const s=session
+    if(!s||!s.ready||locked)throw Error('Sync unavailable')
+    if(JSON.stringify(next)===baseline){dirty=false;return}
+    const before=new Map(JSON.parse(baseline).map(a=>[a.id,JSON.stringify(a)]))
+    const after=new Map(next.map(a=>[a.id,a]))
+    const pending=new Map(s.pending)
+    const n=s.clock+1
+    for(const [id,a] of after)if(before.get(id)!==JSON.stringify(a))pending.set(id,[id,n,a])
+    for(const id of before.keys())if(!after.has(id))pending.set(id,[id,n,null])
+    if(JSON.stringify([...before.keys()])!==JSON.stringify([...after.keys()]))pending.set('',['',n,[...after.keys()]])
+    const raw=JSON.stringify([...pending.values()])
+    localStorage.setItem(s.key,raw)
+    s.pending=new Map(JSON.parse(raw).map(row=>[row[0],row]))
+    s.clock=n
+    baseline=JSON.stringify(next)
+    dirty=false
+    if(valid(s)){report(s,'Changes queued for Google Drive','Pending');schedule(s)}
+    else pause(s)
+  }
+  async function readFiles(s){
+    const files=new Map()
+    let page=''
+    do{
+      const params=new URLSearchParams({spaces:'appDataFolder',q:"trashed = false and name = 'anime-archive-v1.json'",
+        fields:'nextPageToken,files(id,version)',pageSize:'100'})
+      if(page)params.set('pageToken',page)
+      const result=await request(s,api+'?'+params)
+      for(const f of result.files){
+        const old=s.files.get(f.id)
+        const data=old&&old.version===f.version?old.data:await request(s,api+'/'+encodeURIComponent(f.id)+'?alt=media')
+        if(data.owner!==s.sub||data.schema!==1)throw Error()
+        files.set(f.id,{...f,data})
+      }
+      page=result.nextPageToken
+    }while(page)
+    s.files=files
+    return [...files.values()]
+  }
+  async function writeRows(s,files,batch){
+    const own=files.filter(f=>f.data.writer===s.writer)
+    const rows=new Map()
+    for(const f of own)for(const row of f.data.rows)if(!rows.has(row[0])||rows.get(row[0])[1]<row[1])rows.set(row[0],row)
+    for(const [id,row] of batch)rows.set(id,row)
+    const data={schema:1,owner:s.sub,writer:s.writer,rows:[...rows.values()]}
+    const upload='https://www.googleapis.com/upload/drive/v3/files'
+    const body=JSON.stringify(data)
+    if(own.length){
+      await request(s,upload+'/'+encodeURIComponent(own[0].id)+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body})
+      own[0].data=data
+    }else{
+      const b='archive'+crypto.randomUUID()
+      const part='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'
+      const meta={name:'anime-archive-v1.json',parents:['appDataFolder'],mimeType:'application/json'}
+      const result=await request(s,upload+'?uploadType=multipart',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},
+        body:part+JSON.stringify(meta)+'\r\n'+part+body+'\r\n--'+b+'--\r\n'})
+      files.push({id:result.id,data})
+    }
+  }
+  function display(items){
+    anime=items
+    baseline=JSON.stringify(items)
+    initial=new Map(anime.map(a=>[a.id,totalEp(a)]))
+    idx=relMap=null
+    cardCache.clear()
+    sel.clear()
+    toastUndo=null
+    el('toast').hidden=true
+    render()
+  }
+  async function run(s){
+    if(!valid(s)||s.busy)return
+    if(!s.ready)report(s,'Opening your Drive library…','Syncing')
+    s.busy=true
+    let retry=45000
+    try{
+      if(!navigator.onLine)throw Error()
+      const files=await readFiles(s)
+      if(!valid(s))return
+      let state=combine(files.map(f=>f.data))
+      if(s.pending.size){
+        const batch=new Map(s.pending)
+        state.clock=Math.max(state.clock,s.clock)
+        // Never silently replace a newer server edit with an old queued edit.
+        const conflicts=[...batch].filter(([id,row])=>{
+          const other=state.winners.get(id)
+          return id&&other&&other.n>=row[1]&&JSON.stringify(other.value)!==JSON.stringify(row[2])
+        })
+        if(conflicts.length){
+          const keep=confirm(conflicts.length+' titles also changed on another device. OK keeps this device’s edits. Cancel keeps the Drive versions. A JSON copy of the queued changes will download first.')
+          download(JSON.stringify([...batch.values()]),'anime-archive-conflicting-edits.json')
+          for(const [id,row] of conflicts)if(keep)batch.set(id,[id,++state.clock,row[2]]);else batch.delete(id)
+        }
+        const sent=new Map(s.pending)
+        s.clock=Math.max(s.clock,state.clock)
+        if(batch.size)await writeRows(s,files,batch)
+        if(!valid(s))return
+        for(const [id,row] of sent)if(JSON.stringify(s.pending.get(id))===JSON.stringify(row))s.pending.delete(id)
+        if(s.pending.size)localStorage.setItem(s.key,JSON.stringify([...s.pending.values()]))
+        else localStorage.removeItem(s.key)
+        state=combine(files.map(f=>f.data))
+      }
+      if(!valid(s))return
+      s.clock=Math.max(state.clock,s.clock)
+      if(s.pending.size){retry=700;return}
+      if(!dialog.open&&!s.ready){location.reload();return}
+      if(dirty||locked||document.querySelector('dialog[open]:not(#profileDialog)')){
+        report(s,'Finish editing to refresh from Drive','Pending');retry=5000;return
+      }
+      if(!s.ready||JSON.stringify(state.items)!==baseline)display(state.items)
+      s.ready=true
+      copy.hidden=!s.guest.length||s.copied
+      report(s,'Synced · '+anime.length+' titles · '+new Date().toLocaleTimeString())
+    }catch{
+      if(valid(s)){
+        report(s,'Drive unavailable. '+(s.pending.size?'Edits saved on this device. ':'')+'Retrying automatically.','Retry')
+        retry=15000
+      }
+    }finally{s.busy=false;schedule(s,retry)}
+  }
+  async function connect(response){
+    const token=response.access_token
+    if(!token||!google.accounts.oauth2.hasGrantedAllScopes(response,scope))throw Error()
+    const user=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(12000)}).then(r=>r.json())
+    if(!user.sub||!user.email||!dialog.open)throw Error()
+    if(session&&user.sub!==session.sub)throw Error('different')
+    if(!session){
+      if(locked||dirty||localStorage.getItem(STORE)!==baseline)throw Error()
+      await fileQueue
+      const key='archiveQueue:'+user.sub
+      const pending=new Map(JSON.parse(localStorage.getItem(key)||'[]').map(r=>[r[0],r]))
+      const writer=localStorage.getItem(key+':writer')||crypto.randomUUID()
+      localStorage.setItem(key+':writer',writer)
+      let release
+      const hold=new Promise(resolve=>{release=resolve})
+      await new Promise((resolve,reject)=>navigator.locks.request(key,{ifAvailable:true},lock=>{
+        if(!lock){reject(Error('tab'));return}
+        resolve();return hold
+      }).catch(reject))
+      if(!dialog.open||session||dirty||locked){release();return}
+      session={sub:user.sub,email:user.email,writer,key,pending,files:new Map(),clock:0,guest:anime,ready:false,release}
+      driveSave=record
+      enabled=false
+      for(const id of ['backupFile','resumeFile','forgetFile','fileNotice','fileAlert'])if(el(id))el(id).style.setProperty('display','none','important')
+      for(const id of ['copies','syncNow'])el(id)?.closest('details')?.style.setProperty('display','none','important')
+      display([])
+    }
+    const s=session
+    s.token=token
+    clearTimeout(s.expiry)
+    s.expiry=setTimeout(()=>pause(s),Math.max(1,Number(response.expires_in)-30)*1000)
+    actions.hidden=false
+    logout.hidden=false
+    slot.hidden=true
+    sync.textContent='Sync now'
+    report(s,'Checking Google Drive…','Syncing')
+    await run(s)
+  }
+  function authorize(){
+    const seq=++attempt
+    const fail=e=>{
+      if(seq!==attempt)return
+      const msg=e?.message==='different'?'Choose the same account or sign out first.':e?.message==='tab'?'This account is open in another tab. Close it and retry.':'Could not connect. Allow pop-ups and private app storage, then retry.'
+      status.textContent=msg
+      if(!session)slot.hidden=false
+    }
+    try{
+      google.accounts.oauth2.initTokenClient({client_id:client,scope:'openid email profile '+scope,
+        include_granted_scopes:false,login_hint:session?.email||'',prompt:session?'':'select_account',
+        callback:r=>{if(seq===attempt&&dialog.open)connect(r).catch(fail)},error_callback:fail}).requestAccessToken()
+    }catch(e){fail(e)}
+  }
+  slot.onclick=authorize
+  sync.onclick=()=>valid(session)?run(session):authorize()
+  copy.onclick=()=>{
+    const s=session
+    if(!s?.ready)return
+    const keys=a=>[a.id,'title:'+titleNorm(a.title),a.aniId&&'ani:'+a.aniId,a.malId&&'mal:'+a.malId].filter(Boolean)
+    const seen=new Set(anime.flatMap(keys))
+    const fresh=s.guest.filter(a=>!keys(a).some(k=>seen.has(k))).map(a=>structuredClone(a))
+    if(!fresh.length)return alert('All guest titles are already present.')
+    if(!confirm('Copy '+fresh.length+' guest titles to '+s.email+'? Existing Drive entries and the guest library will remain unchanged.'))return
+    try{const next=fresh.concat(anime);record(next);display(next);s.copied=true;copy.hidden=true}
+    catch{alert('Could not queue the copy. Free browser storage and retry.')}
+  }
+  logout.onclick=()=>{
+    if(dirty||locked)return alert('Export unsaved changes before reloading.')
+    if(session.pending.size&&!confirm('Changes are still queued on this browser. Sign in here again with the same account to finish syncing. Sign out?'))return
+    session.token=''
+    location.reload()
+  }
+  dialog.addEventListener('cancel',e=>{if(session&&!session.ready)e.preventDefault()})
+  dialog.querySelector('form').onsubmit=e=>{if(session&&!session.ready)e.preventDefault()}
+  dialog.addEventListener('close',()=>{++attempt})
   entry.onclick=async()=>{
-    const attempt=++generation
-    logout.hidden=!name
-    status.textContent=name?'Welcome, '+name+'!':'Connecting to Google…'
     dialog.showModal()
-    if(name)return
-    const current=()=>attempt===generation && dialog.open
-    const fail=()=>{if(current())status.textContent='Google sign-in unavailable. Check your connection and reopen to retry, or close to continue as a guest.'}
+    if(session)return
+    status.textContent='Connecting to Google…'
     try{
       await loadGoogle()
-      if(!current())return
-      const nonce=crypto.randomUUID()
-      const id=window.google.accounts.id
-      id.initialize({client_id:client,nonce,auto_select:false,callback:async result=>{
-        if(!current())return
-        status.textContent='Checking your account…'
-        try{
-          const profile=await verify(result.credential,nonce)
-          if(!current())return
-          name=String(profile.given_name||profile.name||'anime fan').slice(0,64)
-          expiry=profile.exp*1000
-          timer=setTimeout(clearProfile,expiry-Date.now())
-          entry.textContent='Account'
-          slot.replaceChildren()
-          logout.hidden=false
-          status.textContent='Welcome, '+name+'!'
-        }catch{fail()}
-      }})
-      status.textContent='Sign in with Google'
-      id.renderButton(slot,{theme:'outline',size:'large',shape:'pill'})
-    }catch{fail()}
+      if(!window.google?.accounts?.oauth2)throw Error()
+      status.textContent='Use your own Google Drive library'
+      slot.hidden=false
+    }catch{status.textContent='Google unavailable. Check your connection and reopen to retry.'}
   }
+  addEventListener('online',()=>{if(session)schedule(session,0)})
+  document.addEventListener('visibilitychange',()=>{if(session&&!document.hidden)schedule(session,0)})
+  addEventListener('beforeunload',e=>{if(session?.token&&session.pending.size){e.preventDefault();e.returnValue=''}})
 })()
 </script></body></html>

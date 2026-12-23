@@ -16,7 +16,7 @@ Track episodes, rate seasons, and find your next series in a personal anime libr
 2. Enter a title. Choose a catalogue match or fill in the details yourself. Use **Add many** to paste several titles, one per line.
 3. Save a title to **Watchlist**, select **Start**, then use **+1 ep** as you watch. With a known episode total, the final increment marks the title completed.
 
-Return in the same browser profile to see your collection. To bring an existing library across, use [JSON import](#backups).
+Use [Google Drive sync](#google-drive-sync) to access your library across devices, or return to the same browser profile for guest mode. To bring an existing library across, use [JSON import](#backups).
 
 ### Run a local copy
 
@@ -99,10 +99,11 @@ GitHub Pages serves the same [index.html](index.html) that you can open locally.
 flowchart TD
     Pages["GitHub Pages"] --> App["Anime Archive · index.html"]
     File["Local HTML file"] --> App
+    State <-->|"Signed in on Pages"| Drive["Google Drive · private app data"]
     subgraph Browser["Browser"]
         App --> UI["Library · Discover · Statistics"]
         UI <--> State["Collection and filters"]
-        State <-->|"Load and save"| Storage["localStorage · library and settings"]
+        State <-->|"Load and save"| Storage["localStorage · guest library, settings and pending edits"]
         State -->|Snapshots| DB["IndexedDB · recovery, covers and file handles"]
         UI <-->|"Cached artwork"| DB
     end
@@ -137,8 +138,12 @@ Open [the local preview](http://127.0.0.1:8000/) and edit [index.html](index.htm
 
 GitHub Pages publishes the repository root from `main`. Keep personal exports, backups, and test profiles out of Git.
 
-## Optional Google sign-in
+## Google Drive sync
 
-On the [hosted app](https://marsh-bambusha.github.io/anime-archive/), choose **Sign in** to personalize your account panel. **Account → Sign out**, reloading the page or session expiry clears your greeting. The downloaded HTML works as a guest.
+1. Open the [hosted app](https://marsh-bambusha.github.io/anime-archive/), select **Sign in**, choose Google and allow access to Anime Archive’s private app data.
+2. To bring over your existing collection, choose **Copy guest library** on the device where it appears. Confirm the destination email. This adds missing titles and keeps the original guest library. For a collection in a downloaded HTML file, export JSON there and use **Library tools → Merge new titles → Choose file** while signed in on the website.
+3. Wait for **Synced** in the account panel. On another device, use the same Google account. Changes sync automatically while connected. **Account → Sync now** checks immediately.
 
-All users of the same browser profile share its local library. Signing in provides no access control, separate libraries or cloud sync. Keep your JSON backups. See the [privacy policy](https://marsh-bambusha.github.io/anime-archive/?privacy).
+Your ratings, progress, notes and other title data travel together. Theme, local artwork cache and guest file backups stay on the device. The downloaded app works in guest mode. Google Drive sync uses hidden application storage and cannot browse ordinary Drive files.
+
+Sign in again after a reload or select **Reconnect** when access expires. Pending changes stay in that browser until the same account reconnects. Avoid editing the same title on two devices at once. If both devices write before either sees the other, one complete title record wins. Keep independent JSON exports, especially before a restore or clearing site data. Sign out on shared devices. Browser caches, guest data and pending edits can remain accessible locally. See the [privacy policy](https://marsh-bambusha.github.io/anime-archive/?privacy).
