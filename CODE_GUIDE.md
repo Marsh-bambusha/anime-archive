@@ -88,7 +88,7 @@ Review git status and git diff --cached --name-only before pushing. The root all
 
 ## Google Drive sync
 
-The final closure in index.html enables Google Identity Services on the configured Pages origin. The OAuth token client requests openid, email, profile and drive.appdata. Google userinfo supplies the account ID. The browser keeps the access token in memory, and Drive enforces access. Reloading returns to guest mode. No service credentials or refresh tokens ship with the app.
+The final closure in index.html enables Google Identity Services on the configured Pages origin. The OAuth token client requests only openid and drive.appdata. Google userinfo supplies the stable subject ID. Keep include_granted_scopes false and use only sub, even if a previous grant returns additional fields. The app shows the storage explanation before opening the Google account chooser. The browser keeps the access token in memory, and Drive enforces access. Reloading returns to guest mode. No service credentials or refresh tokens ship with the app.
 
 After sign-in, connect obtains a Web Lock for the account and switches flushSave to driveSave. The original guest array remains separate. Guest file writes, recovery and shared-folder controls stay out of the Drive path. Only an explicit guest copy or import adds local titles. Sign-out reloads the guest library.
 

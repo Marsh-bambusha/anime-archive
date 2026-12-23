@@ -1870,10 +1870,12 @@ body #discoverPage #discoverResults{grid-template-columns:repeat(2,minmax(0,1fr)
 }
 </style>
 <div id="warning" role="alert" hidden></div>
-<dialog id="profileDialog" aria-labelledby="profileTitle" style="width:min(400px,94vw);padding:24px;overflow-wrap:anywhere">
+<dialog id="profileDialog" aria-labelledby="profileTitle" style="width:min(460px,94vw);max-height:90dvh;overflow:auto;padding:24px;overflow-wrap:anywhere">
 <h2 id="profileTitle">Anime Archive</h2>
 <p id="profileStatus" role="status"></p>
-<p>Sign in to sync your collection across devices using private Google Drive app storage. Your guest library stays separate. You can copy it after signing in.</p>
+<p><strong>Your collection stays in your own Google Drive.</strong> The developer has no direct access to it. Your browser syncs directly with Google.</p>
+<p>Google asks for permission to read, create and delete Anime Archive’s own hidden app data. This permission gives the app no access to your other Drive files.</p>
+<p>We request an account ID to match your library across devices. We don’t request your name, photo or email. Your guest library stays separate unless you choose to copy it.</p>
 <button type="button" hidden id="googleSlot">Sign in with Google</button>
 <div hidden id="driveActions"><button type="button" id="driveSync">Sync now</button> <button type="button" hidden id="copyGuest">Copy guest library</button><p>Changes sync automatically. Sign in again after reloading. On shared devices, sign out before leaving.</p></div>
 <button id="logoutGoogle" type="button" hidden>Sign out</button>
@@ -1884,7 +1886,7 @@ body #discoverPage #discoverResults{grid-template-columns:repeat(2,minmax(0,1fr)
 <h2 id="privacyHeading">Anime Archive privacy policy</h2>
 <p>Guest libraries, settings and cached artwork use browser storage. File backups go to the location you choose. People with access to this browser profile or those files can read them. Clear site data to remove local records and delete separate backups individually.</p>
 <p>GitHub Pages serves this site. Online lookup, recommendations and artwork requests can share search terms, title information, identifiers or image URLs with catalogue providers, proxies and image hosts including AniList, Jikan, Kitsu, Tenrai and AllOrigins. Network services receive connection details such as your IP address.</p>
-<p>Opening Sign in loads Google Identity Services. With permission, Anime Archive uses your Google account ID and email to connect your library to private app storage in Google Drive. Signed-in titles, ratings, notes, progress, history, poster links and deletion markers sync directly to Google. Ordinary Drive files are outside the requested permission. Guest titles transfer only when you choose to copy or import them. Access tokens stay in memory. Unsent edits remain in browser storage until synced. Sign out to return to guest mode. Google manages its own session. To remove all cloud records, sign out on every device and delete hidden app data in Google Drive settings. Clear site data to remove local queues after backing up any guest data.</p>
+<p>Opening Sign in loads Google Identity Services. With permission, Anime Archive uses a stable Google account ID to connect your library to private app storage in Google Drive. The app requests no email or profile scope. Your browser exchanges sync data directly with Google. The developer has no direct access to your Drive library. Signed-in titles, ratings, notes, progress, history, poster links and deletion markers sync directly to Google. Ordinary Drive files are outside the requested permission. Guest titles transfer only when you choose to copy or import them. Access tokens stay in memory. Unsent edits remain in browser storage until synced. Sign out to return to guest mode. Google manages its own session. To remove all cloud records, sign out on every device and delete hidden app data in Google Drive settings. Clear site data to remove local queues after backing up any guest data.</p>
 <p>Contact trackabit.app@gmail.com about privacy or removal questions.</p>
 <a href="./" style="color:inherit">Return to Anime Archive</a>
 </dialog>
@@ -3838,7 +3840,7 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
   const valid=s=>!!s&&session===s && !!s.token
   function report(s,message,label='Account'){
     if(session!==s)return
-    status.textContent=s.email+' · '+message
+    status.textContent='Google Drive · '+message
     entry.textContent=label
     entry.title=message
     el('automatic').textContent=message
@@ -4008,7 +4010,7 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
     const token=response.access_token
     if(!token||!google.accounts.oauth2.hasGrantedAllScopes(response,scope))throw Error()
     const user=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(12000)}).then(r=>r.json())
-    if(!user.sub||!user.email||!dialog.open)throw Error()
+    if(!user.sub||!dialog.open)throw Error()
     if(session&&user.sub!==session.sub)throw Error('different')
     if(!session){
       if(locked||dirty||localStorage.getItem(STORE)!==baseline)throw Error()
@@ -4024,7 +4026,7 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
         resolve();return hold
       }).catch(reject))
       if(!dialog.open||session||dirty||locked){release();return}
-      session={sub:user.sub,email:user.email,writer,key,pending,files:new Map(),clock:0,guest:anime,ready:false,release}
+      session={sub:user.sub,writer,key,pending,files:new Map(),clock:0,guest:anime,ready:false,release}
       driveSave=record
       enabled=false
       for(const id of ['backupFile','resumeFile','forgetFile','fileNotice','fileAlert'])if(el(id))el(id).style.setProperty('display','none','important')
@@ -4051,8 +4053,8 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
       if(!session)slot.hidden=false
     }
     try{
-      google.accounts.oauth2.initTokenClient({client_id:client,scope:'openid email profile '+scope,
-        include_granted_scopes:false,login_hint:session?.email||'',prompt:session?'':'select_account',
+      google.accounts.oauth2.initTokenClient({client_id:client,scope:'openid '+scope,
+        include_granted_scopes:false,prompt:'select_account',
         callback:r=>{if(seq===attempt&&dialog.open)connect(r).catch(fail)},error_callback:fail}).requestAccessToken()
     }catch(e){fail(e)}
   }
@@ -4065,7 +4067,7 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
     const seen=new Set(anime.flatMap(keys))
     const fresh=s.guest.filter(a=>!keys(a).some(k=>seen.has(k))).map(a=>structuredClone(a))
     if(!fresh.length)return alert('All guest titles are already present.')
-    if(!confirm('Copy '+fresh.length+' guest titles to '+s.email+'? Existing Drive entries and the guest library will remain unchanged.'))return
+    if(!confirm('Copy '+fresh.length+' guest titles to the Google account you selected? If unsure, cancel and sign in again. Existing Drive entries and the guest library will remain unchanged.'))return
     try{const next=fresh.concat(anime);record(next);display(next);s.copied=true;copy.hidden=true}
     catch{alert('Could not queue the copy. Free browser storage and retry.')}
   }
@@ -4085,7 +4087,7 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
     try{
       await loadGoogle()
       if(!window.google?.accounts?.oauth2)throw Error()
-      status.textContent='Use your own Google Drive library'
+      status.textContent='Optional Google sign-in and cloud sync'
       slot.hidden=false
     }catch{status.textContent='Google unavailable. Check your connection and reopen to retry.'}
   }

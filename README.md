@@ -4,6 +4,9 @@ Track episodes, rate seasons, and find your next series in a personal anime libr
 
 **[Launch Anime Archive](https://marsh-bambusha.github.io/anime-archive/)** · [Download ZIP](https://github.com/Marsh-bambusha/anime-archive/archive/refs/heads/main.zip) · [Code guide](CODE_GUIDE.md)
 
+> **New · [Google Sign-In and Cloud Sync](#google-drive-sync)**
+> Sign in on the hosted site to sync ratings, progress and watchlists across devices. Your browser syncs directly with private storage in your own Google Drive. The developer has no direct access to your collection. Guest mode remains available offline.
+
 ![Desktop library in Midnight Sakura showing poster cards, ratings, watch status and genre filters](screenshots/library.jpg)
 
 [Setup](#setup) · [Screenshots](#screenshots) · [Example results](#example-results) · [Architecture](#architecture) · [Backups](#backups) · [Development](#development)
@@ -141,8 +144,10 @@ GitHub Pages publishes the repository root from `main`. Keep personal exports, b
 ## Google Drive sync
 
 1. Open the [hosted app](https://marsh-bambusha.github.io/anime-archive/), select **Sign in**, choose Google and allow access to Anime Archive’s private app data.
-2. To bring over your existing collection, choose **Copy guest library** on the device where it appears. Confirm the destination email. This adds missing titles and keeps the original guest library. For a collection in a downloaded HTML file, export JSON there and use **Library tools → Merge new titles → Choose file** while signed in on the website.
+2. To bring over your existing collection, choose **Copy guest library** on the device where it appears. Make sure you chose the intended Google account before confirming. This adds missing titles and keeps the original guest library. For a collection in a downloaded HTML file, export JSON there and use **Library tools → Merge new titles → Choose file** while signed in on the website.
 3. Wait for **Synced** in the account panel. On another device, use the same Google account. Changes sync automatically while connected. **Account → Sync now** checks immediately.
+
+Anime Archive requests a stable account ID and permission for its own hidden Drive data. It skips the email and profile permissions. Google may still list permissions granted to an earlier version.
 
 Your ratings, progress, notes and other title data travel together. Theme, local artwork cache and guest file backups stay on the device. The downloaded app works in guest mode. Google Drive sync uses hidden application storage and cannot browse ordinary Drive files.
 
