@@ -30,6 +30,15 @@ Use [Google Drive sync](#google-drive-sync) to access your library across device
 
 ## Screenshots
 
+### Google Sign-In and Cloud Sync
+
+| Google Sign-In | Cloud Sync |
+| --- | --- |
+| Choose whether to stay signed in on this device. | Check the last sync time, sync now or copy guest titles. |
+| ![Sign-in panel explaining private Drive storage with Stay signed in selected](screenshots/google-sign-in.png) | ![Account panel showing three synced titles, Sync now, Copy guest library and Sign out](screenshots/cloud-sync.png) |
+
+These screenshots use a sample library and simulated Google responses. [Learn how to set up sync](#google-drive-sync).
+
 ### Discover
 
 Filter by genre, hide sequels, and browse trending, seasonal, or upcoming titles. Favourites and highly rated shows help rank suggestions. The featured recommendation and results below use the **Cyberpunk** theme.
