@@ -1,17 +1,27 @@
 # Anime Archive
 
-Track episodes, rate seasons, and find your next series in a personal anime library that runs entirely in the browser. The app ships as one HTML file and works without an account or build step.
+Track episodes, rate anime and find your next series on **Windows, Android or the web**. Start in guest mode or use private Google Drive sync across devices.
 
-**[Launch Anime Archive](https://marsh-bambusha.github.io/anime-archive/)** · [Download ZIP](https://github.com/Marsh-bambusha/anime-archive/archive/refs/heads/main.zip) · [Code guide](CODE_GUIDE.md)
-
-> **New · [Google Sign-In and Cloud Sync](#google-drive-sync)**
-> Sign in on the hosted site to sync ratings, progress and watchlists across devices. Your browser syncs directly with private storage in your own Google Drive. The developer has no direct access to your collection. Guest mode remains available offline.
+**[Open the website](https://marsh-bambusha.github.io/anime-archive/)** · [Download v1.0.0](https://github.com/Marsh-bambusha/anime-archive/releases/tag/v1.0.0) · [Code guide](CODE_GUIDE.md)
 
 ![Desktop library in Midnight Sakura showing poster cards, ratings, watch status and genre filters](screenshots/library.jpg)
 
 [Setup](#setup) · [Screenshots](#screenshots) · [Example results](#example-results) · [Architecture](#architecture) · [Backups](#backups) · [Development](#development)
 
 ## Setup
+
+### Install the native apps
+
+| Platform | Download | Install |
+| --- | --- | --- |
+| Windows x64 | [Portable ZIP](https://github.com/Marsh-bambusha/anime-archive/releases/download/v1.0.0/Anime-Archive-Windows.zip) | Extract everything and run **AnimeArchive.exe**. Keep the **_internal** folder alongside it. Python is included. |
+| Android 6+ | [Signed APK](https://github.com/Marsh-bambusha/anime-archive/releases/download/v1.0.0/Anime-Archive.apk) | Open the APK on your device. Google sign-in needs Google Play services. |
+
+Check [SHA-256 hashes](https://github.com/Marsh-bambusha/anime-archive/releases/download/v1.0.0/SHA256SUMS.txt) before installing. The Windows executable is unsigned.
+
+In **Profile**, sign in with the same Google account as the website. Guest collections stay separate until you copy them. Keep a JSON backup before transferring data. Sync runs while the app is open. The shared file format has passed compatibility tests with sample records. Live Google account sync still needs end-to-end testing.
+
+[Native app guide and build instructions](native/README.md) · [Google Drive sync](#google-drive-sync)
 
 ### Use the hosted app
 
@@ -29,6 +39,16 @@ Use [Google Drive sync](#google-drive-sync) to access your library across device
 > The hosted site and a downloaded copy use separate browser storage. Moving a local HTML file can also change which library the browser opens. Export your collection before moving files, switching profiles, or clearing site data.
 
 ## Screenshots
+
+### Native apps
+
+The shared Python and Flet interface adapts to desktop and mobile screens. This desktop preview uses a sample library rendered with Flet in a browser.
+
+![Desktop layout showing a sample library with ratings, episode progress and filters](screenshots/flet-desktop.png)
+
+<p align="center"><img src="screenshots/android-edit.png" alt="Android editor with episode counts, ratings, notes and favourite controls" width="300"></p>
+
+On Android, tap a title to update your progress, rating, notes or favourites. The screenshot above shows the signed APK running on an emulator with sample data. The remaining screenshots show the website.
 
 ### Google Sign-In and Cloud Sync
 
@@ -146,7 +166,7 @@ cd anime-archive
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [the local preview](http://127.0.0.1:8000/) and edit [index.html](index.html). Python 3 is optional and only used here to serve the static files. Use an isolated browser profile for tests. The [code guide](CODE_GUIDE.md) maps the main functions and includes a regression checklist.
+Open [the local preview](http://127.0.0.1:8000/) and edit [index.html](index.html). Python is optional for the website. See the [native build guide](native/README.md) for Python and Flet development. Use an isolated browser profile for tests. The [code guide](CODE_GUIDE.md) maps the main functions and includes a regression checklist.
 
 GitHub Pages publishes the repository root from `main`. Keep personal exports, backups, and test profiles out of Git.
 

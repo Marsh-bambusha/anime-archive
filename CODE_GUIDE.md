@@ -84,7 +84,11 @@ Use an isolated browser profile and synthetic records. Keep all test exports out
 
 ## Publishing safely
 
-Review git status and git diff --cached --name-only before pushing. The root allowlist includes only index.html, README.md, CODE_GUIDE.md, and .gitignore, plus five named JPEG images and two named PNG images under screenshots/. Capture those images with synthetic library records in a clean profile. Review any new allowlist entry individually. Keep private exports, local paths, and test browser profiles outside version control.
+Review git status and git diff --cached --name-only before pushing. The root allowlist covers web and native source, documentation and named screenshots. Publish the signed APK, portable Windows ZIP and checksums as release assets. Keep caches, credentials, personal data, signing materials and build outputs out of Git. Use synthetic records for screenshots.
+
+## Native app
+
+See the [native guide](native/README.md) for setup. The Flet interface lives in native/src/main.py. The SQLite library and Drive writer live in library.py. The installed-app OAuth code in identity.py uses a loopback callback on Windows and a same-user socket to MainActivity.kt for Android authorization. Run native/test_archive.py before packaging. Verify the signed APK on an emulator and check a clean Windows launch. Retest the web merge function against native records whenever the file format changes.
 
 ## Google Drive sync
 

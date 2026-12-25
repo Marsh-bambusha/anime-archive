@@ -1,0 +1,13 @@
+[project]
+name="anime_archive"
+version="1.0.0"
+requires-python=">=3.10"
+dependencies=["flet==0.28.3"]
+[tool.flet]
+org="io.github.marshbambusha"
+product="Anime Archive"
+company="Anime Archive"
+[tool.flet.app]
+path="src"
+[tool.flet.android]
+permissions=["android.permission.INTERNET"]

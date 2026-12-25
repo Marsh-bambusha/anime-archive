@@ -1,4 +1,4 @@
-# Only the standalone app and its documentation belong in this repository.
+# Track reviewed source and documentation only. Distribute binaries via Releases.
 *
 !/.gitignore
 !/index.html
@@ -13,3 +13,17 @@
 !/screenshots/statistics.jpg
 !/screenshots/google-sign-in.png
 !/screenshots/cloud-sync.png
+!/screenshots/android-edit.png
+!/screenshots/flet-desktop.png
+!/native/
+!/native/src/
+!/native/src/identity.py
+!/native/src/library.py
+!/native/src/main.py
+!/native/MainActivity.kt
+!/native/android.ps1
+!/native/windows.ps1
+!/native/assets.py
+!/native/pyproject.toml
+!/native/README.md
+!/native/test_archive.py
