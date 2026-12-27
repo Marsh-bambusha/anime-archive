@@ -1,3 +1,8 @@
+//! Windows host for the bundled Anime Archive web interface.
+//!
+//! The default browser handles Google authorization. A short-lived loopback
+//! listener accepts the paired response, and Windows Credential Manager holds
+//! optional saved sessions. Collection merging stays in the shared web client.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use serde_json::Value;
 use std::time::{Duration, Instant};
