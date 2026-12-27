@@ -1,4 +1,2 @@
 # The root HTML is a deployment copy of website/index.html.
 /index.html linguist-generated=true
-/windows/**/*.rs linguist-language=Rust linguist-detectable=true linguist-vendored=false linguist-generated=false
-/windows/setup.nsi linguist-language=NSIS linguist-detectable=true linguist-vendored=false

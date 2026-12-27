@@ -31,7 +31,10 @@
 !/website/pair.html
 !/windows/
 !/windows/src/
-!/windows/src/main.rs
+!/windows/src/**/
+!/windows/src/**/*.rs
+!/windows/.gitattributes
+!/windows/check_languages.py
 !/windows/build.rs
 !/windows/Cargo.toml
 !/windows/Cargo.lock

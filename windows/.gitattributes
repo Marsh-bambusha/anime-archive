@@ -1,0 +1,3 @@
+# This directory contains the handwritten Tauri app and installer sources.
+*.rs linguist-language=Rust linguist-detectable -linguist-vendored -linguist-generated
+setup.nsi linguist-language=NSIS linguist-detectable -linguist-vendored
