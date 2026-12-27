@@ -84,11 +84,13 @@ Use an isolated browser profile and synthetic records. Keep all test exports out
 
 ## Publishing safely
 
-Review git status and git diff --cached --name-only before pushing. The root allowlist covers web and native source, documentation and named screenshots. Publish the signed APK, portable Windows ZIP and checksums as release assets. Keep caches, credentials, personal data, signing materials and build outputs out of Git. Use synthetic records for screenshots.
+Review git status and git diff --cached --name-only before pushing. The root allowlist covers web and native source, documentation and named screenshots. Publish the signed APK, Windows installer and checksums as release assets. Keep caches, credentials, personal data, signing materials and build outputs out of Git. Use synthetic records for screenshots.
 
 ## Native app
 
-See the [native guide](native/README.md) for setup. The Flet interface lives in native/src/main.py. The SQLite library and Drive writer live in library.py. The installed-app OAuth code in identity.py uses a loopback callback on Windows and a same-user socket to MainActivity.kt for Android authorization. Run native/test_archive.py before packaging. Verify the signed APK on an emulator and check a clean Windows launch. Retest the web merge function against native records whenever the file format changes.
+The [Windows shell](windows/README.md) embeds website/index.html via Tauri. Keep the root Pages copy byte-identical. The desktop sign_in command opens website/pair.html on the hosted origin. Google Identity Services returns a temporary access token to the browser. The browser posts it to a short-lived local listener using a random path and a code from the app. The embedded interface calls connect, checks the account and runs the same Drive merge as the website. No desktop refresh token is stored.
+
+The [Android app](phone/README.md) uses phone/src/main.py for Flet, library.py for SQLite and Drive, and identity.py with MainActivity.kt for Android authorization. Run phone/test_archive.py before packaging.
 
 ## Google Drive sync
 

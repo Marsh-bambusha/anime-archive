@@ -3812,7 +3812,8 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
 ;(()=>{
   const el=id=>document.getElementById(id)
   if(new URLSearchParams(location.search).has('privacy')) el('privacyNotice').showModal()
-  if(location.origin!=='https://marsh-bambusha.github.io')return
+  const desktop=location.origin==='http://tauri.localhost' && window.__TAURI__?.core
+  if(!desktop&&location.origin!=='https://marsh-bambusha.github.io')return
   const client='279539530414-cu46fdf2qojkpg61dibr34n3nebt6adf.apps.googleusercontent.com'
   const dialog=el('profileDialog'), status=el('profileStatus'), slot=el('googleSlot'), logout=el('logoutGoogle')
   const entry=document.createElement('button')
@@ -3821,7 +3822,14 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
   entry.textContent='Sign in'
   entry.style.cssText='min-width:0;width:auto;padding:6px 10px;white-space:nowrap'
   el('addBtn').before(entry)
+  if(desktop){
+    el('rememberChoice').hidden=true
+    el('rememberChoice').style.display='none'
+    el('rememberChoice').nextElementSibling.textContent='Sign in through your browser each session. Your guest library stays on this PC.'
+    el('rememberDrive').checked=false
+  }
   function loadGoogle(){
+    if(desktop)return Promise.resolve()
     if(window.google?.accounts?.oauth2)return Promise.resolve()
     if(!loading)loading=new Promise((resolve,reject)=>{
       const script=document.createElement('script')
@@ -4009,7 +4017,7 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
   }
   async function connect(response,expected=null){
     const token=response.access_token
-    if(!token||(!expected&&!google.accounts.oauth2.hasGrantedAllScopes(response,scope)))throw Error()
+    if(!token||(!desktop&&!expected&&!google.accounts.oauth2.hasGrantedAllScopes(response,scope)))throw Error()
     const user=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(12000)}).then(r=>r.json())
     if(!user.sub||!dialog.open||(expected&&(user.sub!==expected||saved()!==expected)))throw Error()
     if(session&&user.sub!==session.sub)throw Error('different')
@@ -4063,6 +4071,20 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
       if(!session)slot.hidden=false
     }
     try{
+      if(desktop){
+        const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0')
+        status.textContent='Enter '+code+' in your browser within 3 minutes. Keep this window open.'
+        slot.disabled=sync.disabled=true
+        desktop.invoke('sign_in',{code}).then(async r=>{
+          if(seq!==attempt||!dialog.open)return
+          status.textContent='Verifying Google account…'
+          try{await connect(r)}catch(err){
+            status.textContent=err.message==='different'?'Choose the same account or sign out first.':err.message==='tab'?'Close other Anime Archive windows and try again.':'Could not verify your account. Check your connection and retry.'
+          }
+        }).catch(err=>{if(seq===attempt)status.textContent=String(err)})
+          .finally(()=>{slot.disabled=sync.disabled=false})
+        return
+      }
       google.accounts.oauth2.initTokenClient({client_id:client,scope:'openid '+scope,
         include_granted_scopes:false,prompt:'select_account',
         callback:r=>{if(seq===attempt&&dialog.open)connect(r).catch(fail)},error_callback:fail}).requestAccessToken()
@@ -4090,7 +4112,7 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
   }
   dialog.addEventListener('cancel',e=>{if(session&&!session.ready)e.preventDefault()})
   dialog.querySelector('form').onsubmit=e=>{if(session&&!session.ready)e.preventDefault()}
-  dialog.addEventListener('close',()=>{++attempt})
+  dialog.addEventListener('close',()=>{++attempt;slot.disabled=sync.disabled=false})
   entry.onclick=async()=>{
     dialog.showModal()
     if(session&&valid(session))return
@@ -4098,7 +4120,7 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
     status.textContent='Connecting to Google…'
     try{
       await loadGoogle()
-      if(!window.google?.accounts?.oauth2)throw Error()
+      if(!desktop&&!window.google?.accounts?.oauth2)throw Error()
       status.textContent='Optional Google sign-in and cloud sync'
       slot.hidden=false
     }catch{status.textContent='Google unavailable. Check your connection and reopen to retry.'}

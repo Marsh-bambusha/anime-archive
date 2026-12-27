@@ -1,0 +1,8 @@
+{
+  "productName":"Anime Archive",
+  "version":"2.0.0",
+  "identifier":"io.github.marshbambusha.animearchive",
+  "build":{"frontendDist":"../website"},
+  "app":{"withGlobalTauri":true,"windows":[{"title":"Anime Archive","width":1200,"height":800,"minWidth":520,"minHeight":520}]},
+  "bundle":{"icon":["icon.ico"]}
+}

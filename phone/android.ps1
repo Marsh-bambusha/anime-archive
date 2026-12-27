@@ -3,9 +3,9 @@ $root=(Resolve-Path "$PSScriptRoot/..").Path
 Set-Location $root
 if(!$env:ANDROID_HOME -or !$env:JAVA_HOME){throw "Set ANDROID_HOME and JAVA_HOME first"}
 if(!$env:AA_KEYSTORE -or !$env:AA_PASS){throw "Supply AA_KEYSTORE and AA_PASS from private storage"}
-$project="$root\native\build\flutter"
+$project="$root\phone\build\flutter"
 $dest="$project\android\app\src\main"
-Copy-Item native/MainActivity.kt "$dest\kotlin\io\github\marshbambusha\anime_archive\MainActivity.kt" -Force
+Copy-Item phone/MainActivity.kt "$dest\kotlin\io\github\marshbambusha\anime_archive\MainActivity.kt" -Force
 $gradle="$project\android\app\build.gradle"
 $g=(Get-Content $gradle -Raw).Replace('dependencies {}','dependencies { implementation "com.google.android.gms:play-services-auth:21.3.0" }').Replace('minSdkVersion flutter.minSdkVersion','minSdkVersion 23').Replace('signingConfig signingConfigs.debug','signingConfig null')
 Set-Content $gradle $g -NoNewline
@@ -14,9 +14,9 @@ if($m -notmatch 'allowBackup'){$m=$m.Replace('<application','<application androi
 Set-Content "$dest\AndroidManifest.xml" $m -NoNewline
 if(Test-Path "$project/windows"){Rename-Item -LiteralPath "$project/windows" -NewName unused_windows}
 New-Item -Type Directory -Force dist|Out-Null
-python native/assets.py
+python phone/assets.py
 if($LASTEXITCODE){throw "Assets failed"}
-$env:SERIOUS_PYTHON_SITE_PACKAGES="$root\native\build\site-packages"
+$env:SERIOUS_PYTHON_SITE_PACKAGES="$root\phone\build\site-packages"
 Set-Location $project
 flutter pub get --offline
 if($LASTEXITCODE -or !(Test-Path 'android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java')){throw "Plugin registration failed"}

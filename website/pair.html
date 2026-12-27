@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin">
+<title>Connect Windows · Anime Archive</title>
+<style>
+body{background:radial-gradient(ellipse at top,#302044,#0e1020 70%);color:#f7efff;display:grid;place-items:center;min-height:100dvh;margin:0;font:16px/1.55 system-ui}
+main{width:min(420px,80vw);padding:32px;border:1px solid #493957;border-radius:22px;background:#19172b}
+b{color:#e59bfa;letter-spacing:.15em;font-size:12px}h1{line-height:1.15}p{color:#cdc5dd}
+input,button{display:block;width:100%;box-sizing:border-box;padding:14px;border-radius:12px;font:inherit;margin:10px 0}
+input{background:#110f20;color:white;border:1px solid #987abc;letter-spacing:.5em;text-align:center}
+button{background:linear-gradient(100deg,#ff94ca,#cbaaff);border:none;font-weight:bold;cursor:pointer}button:disabled{opacity:.6}
+</style>
+<main><b>✦ ANIME ARCHIVE / WINDOWS</b><h1>Connect your library</h1>
+<p>Only continue if you started sign-in in Anime Archive on this PC. Your browser will send temporary access to the Windows app on this computer. Allow local network access if prompted.</p>
+<p>Your collection stays in your Google Drive’s private app folder. The developer receives neither your collection nor your token.</p>
+<form><label>Enter the six digits shown in the Windows app<input required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="off"></label>
+<button disabled>Sign in with Google</button></form><p role="status"></p></main>
+<script>
+const match=location.hash.match(/^#(\d{4,5})-([0-9a-f]{32})$/)
+history.replaceState(null,'',location.pathname)
+const form=document.querySelector('form'),button=document.querySelector('button'),msg=document.querySelector('[role=status]')
+function ready(){
+ if(!match||+match[1]<1024||+match[1]>65535){msg.textContent='Start sign-in from the Windows app.';return}
+ const scope='https://www.googleapis.com/auth/drive.appdata'
+ function retry(text){msg.textContent=text;button.disabled=false}
+ button.disabled=false
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const code=form.querySelector('input').value
+  button.disabled=true
+  msg.textContent='Choose the Google account you use on the website.'
+  google.accounts.oauth2.initTokenClient({
+   client_id:'279539530414-cu46fdf2qojkpg61dibr34n3nebt6adf.apps.googleusercontent.com',
+   scope:'openid '+scope,include_granted_scopes:false,prompt:'select_account',
+   error_callback:()=>retry('Allow the Google pop-up and try again.'),
+   callback:async r=>{
+    if(!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,scope))return retry('Google Drive access was not granted.')
+    try{
+     const res=await fetch('http://127.0.0.1:'+match[1]+'/'+match[2]+'/'+code,{
+      method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
+      body:JSON.stringify({access_token:r.access_token,expires_in:Number(r.expires_in),scope:r.scope}),signal:AbortSignal.timeout(30000)})
+     if(res.status!==204)throw Error()
+     form.hidden=true;msg.textContent='Authorization delivered. Return to Anime Archive to check the sync result. You can close this tab.'
+    }catch{retry('Check the six digits and local network permission. Restart sign-in in Windows if the code expired.')}
+   }
+  }).requestAccessToken()
+ }
+}
+</script><script src="https://accounts.google.com/gsi/client" onload="ready()" onerror="msg.textContent='Could not load Google. Restart sign-in when online.'"></script></html>
