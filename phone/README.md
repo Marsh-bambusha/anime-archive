@@ -1,5 +1,14 @@
 # Anime Archive for Android
 
+## Android 1.1.0
+
+Install the [signed APK](https://github.com/Marsh-bambusha/anime-archive/releases/download/v1.1.0/Anime-Archive-Android-1.1.0.apk) over the previous version to keep your on-device library. Avoid uninstalling or clearing app storage.
+
+- Scroll continuously in Library. Small phones show two posters per row. Larger screens fit three or more.
+- Search Library by title or genre. Discover searches online after you pause typing. Tap the clear button to return to the grid.
+- Tap **+** to enter an anime manually, or type a title and choose **Find details and cover**. Tap a result to review and save it. A matching library result opens the existing record.
+- In the full-screen editor, scroll to the fields you need. **Save** stays at the top. Use the arrow to cancel.
+
 ## First run
 
 - Android users can install the signed universal APK on Android 6 or later. Use a device with Google Play services for sign-in.

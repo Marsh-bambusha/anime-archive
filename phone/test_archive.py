@@ -76,29 +76,64 @@ class Tests(unittest.TestCase):
         self.assertTrue(again.data["pending"])
 
     def test_views(self):
+        from unittest.mock import patch
         async def exercise():
-            os.environ["AA_DATA"]=self.folder
             class Page:
-                platform=main.ft.PagePlatform.WINDOWS
-                client_storage={}
+                platform=main.ft.PagePlatform.ANDROID
+                width=320
                 overlay=[]
+                views=[None]
                 def add(self,x): self.view=x
                 def open(self,x): self.dialog=x
                 def close(self,x): pass
                 def update(self): pass
-                def run_task(self,func): pass
+                def run_task(self,func,*args):
+                    if func.__name__=="search":
+                        self.pending=func,args
             p=Page()
-            await main.main(p)
-            panel=p.view.content.content.controls[1]
-            panel.controls[0].controls[-1].on_click(None)
-            p.dialog.content.controls[0].value="Test"
-            p.dialog.actions[-1].on_click(None)
-            self.assertEqual(len(panel.controls[-1].controls[0].controls),1)
-            for i in [2,3,0]:
-                p.navigation_bar.on_change(Stub(control=Stub(selected_index=i)))
-        asyncio.run(exercise())
-        import gc
-        gc.collect()
-
+            guest=Library(self.folder)
+            self.addCleanup(guest.db.close)
+            with patch.object(main,"Library",return_value=guest),patch.object(main.ft.GridView,"scroll_to"):
+                await main.main(p)
+                panel=p.view.content.controls[0].content
+                nav=p.bottom_appbar.content
+                panel.controls[0].controls[-1].on_click(None)
+                editor=p.views[-1].controls[0].content.content
+                editor.controls[-1].content.controls[0].content.value="Test"
+                editor.controls[0].controls[-1].on_click(None)
+                self.assertEqual(len(p.views),1)
+                grid=panel.controls[-1].controls[0]
+                self.assertEqual(len(grid.controls),1)
+                self.assertEqual(grid.runs_count,2)
+                p.width=390
+                p.on_resized(True)
+                self.assertEqual(grid.runs_count,3)
+                for i in [2,3,0]:
+                    nav.controls[i].on_click(None)
+                guest.merge([dict(title=f"Series {n}") for n in range(85)])
+                nav.controls[0].on_click(None)
+                self.assertEqual(len(grid.controls),36)
+                grid.on_scroll(Stub(pixels=1000,max_scroll_extent=1100))
+                self.assertEqual(len(grid.controls),72)
+                field=panel.controls[1].controls[0]
+                field.value="Series"
+                await field.on_change(None)
+                old,args=p.pending
+                field.value="Test"
+                await field.on_submit(None)
+                latest,new=p.pending
+                await latest(*new)
+                await old(*args)
+                self.assertEqual(len(grid.controls),1)
+                nav.controls[1].on_click(None)
+                field.value="My search"
+                await field.on_submit(None)
+                task,args=p.pending
+                with patch.object(main,"catalogue",return_value=[dict(title="Test")]):
+                    await task(*args)
+                grid.controls[0].on_click(None)
+                self.assertEqual(p.views[-1].controls[0].content.content.controls[0].controls[1].value,"Edit title")
+        with patch.dict(os.environ,AA_DATA=self.folder):
+            asyncio.run(exercise())
 if __name__=="__main__":
     unittest.main()
