@@ -1,6 +1,6 @@
 [package]
 name="anime-archive"
-version="2.0.0"
+version="2.1.0"
 edition="2021"
 
 [build-dependencies]
@@ -13,3 +13,7 @@ url="2"
 rand="0.8"
 webbrowser="1"
 tiny_http="0.12"
+windows-sys={version="0.61",features=["Win32_Security_Credentials"]}
+hmac="0.13"
+sha2="0.11"
+

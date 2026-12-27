@@ -1,6 +1,6 @@
 Unicode true
 Name "Anime Archive"
-OutFile "..\dist\Anime-Archive-2.0.0-x64-Setup.exe"
+OutFile "..\dist\Anime-Archive-2.1.0-x64-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\Anime Archive"
 RequestExecutionLevel user
 Icon "icon.ico"
@@ -17,7 +17,7 @@ Section
   CreateShortcut "$SMPROGRAMS\Anime Archive.lnk" "$INSTDIR\Anime Archive.exe"
   CreateShortcut "$DESKTOP\Anime Archive.lnk" "$INSTDIR\Anime Archive.exe"
   WriteRegStr HKCU "${KEY}" "DisplayName" "Anime Archive"
-  WriteRegStr HKCU "${KEY}" "DisplayVersion" "2.0.0"
+  WriteRegStr HKCU "${KEY}" "DisplayVersion" "2.1.0"
   WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\Anime Archive.exe"
   WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd
@@ -30,4 +30,5 @@ Section "Uninstall"
   DeleteRegKey HKCU "${KEY}"
   RMDir "$INSTDIR"
 SectionEnd
+
 

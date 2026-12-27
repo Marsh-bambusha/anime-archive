@@ -16,10 +16,34 @@ button{background:linear-gradient(100deg,#ff94ca,#cbaaff);border:none;font-weigh
 <form><label>Enter the six digits shown in the Windows app<input required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="off"></label>
 <button disabled>Sign in with Google</button></form><p role="status"></p></main>
 <script>
-const match=location.hash.match(/^#(\d{4,5})-([0-9a-f]{32})$/)
+const match=location.hash.match(/^#(\d{4,5})-([0-9a-f]{32})(?:-(true|false))?$/)
+const resume=location.hash.match(/^#resume-(\d{4,5})-([0-9a-f]{32})-(\d{10})-([a-f0-9]{64})$/)
+const binding='animeArchivePCv1'
+async function renewBrowser(){
+ form.hidden=true
+ msg.textContent='Checking your paired Windows app…'
+ try{
+  const [,port,nonce,time,signature]=resume
+  const pair=JSON.parse(localStorage.getItem(binding))
+  const bytes=s=>new TextEncoder().encode(s)
+  const key=await crypto.subtle.importKey('raw',bytes(pair.key),{name:'HMAC',hash:'SHA-256'},false,['verify'])
+  const sig=Uint8Array.from(signature.match(/../g),s=>parseInt(s,16))
+  if(Math.abs(Date.now()/1000-time)>90||pair.last===nonce||
+     !await crypto.subtle.verify('HMAC',key,sig,bytes([port,nonce,time].join('-'))))throw Error()
+  localStorage.setItem(binding,JSON.stringify({...pair,last:nonce}))
+  const state=crypto.randomUUID()
+  sessionStorage.setItem('animeArchiveDesktopReturn',JSON.stringify({port,nonce,state,at:Date.now()}))
+  const params=new URLSearchParams({client_id:'279539530414-cu46fdf2qojkpg61dibr34n3nebt6adf.apps.googleusercontent.com',
+    redirect_uri:'https://marsh-bambusha.github.io/anime-archive/',response_type:'token',prompt:'none',
+    login_hint:pair.sub,scope:'openid https://www.googleapis.com/auth/drive.appdata',include_granted_scopes:'false',state})
+  location.replace('https://accounts.google.com/o/oauth2/v2/auth?'+params)
+ }catch{msg.textContent='This browser is no longer paired. Choose Sign in again in Anime Archive.'}
+}
 history.replaceState(null,'',location.pathname)
 const form=document.querySelector('form'),button=document.querySelector('button'),msg=document.querySelector('[role=status]')
+if(resume)renewBrowser()
 function ready(){
+ if(resume)return
  if(!match||+match[1]<1024||+match[1]>65535){msg.textContent='Start sign-in from the Windows app.';return}
  const scope='https://www.googleapis.com/auth/drive.appdata'
  function retry(text){msg.textContent=text;button.disabled=false}
@@ -36,9 +60,16 @@ function ready(){
    callback:async r=>{
     if(!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,scope))return retry('Google Drive access was not granted.')
     try{
+     let pair=''
+     if(match[3]==='true'){
+      const {sub}=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+r.access_token}}).then(res=>res.json())
+      if(!sub)throw Error()
+      pair=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')
+      localStorage.setItem(binding,JSON.stringify({key:pair,sub}))
+     }
      const res=await fetch('http://127.0.0.1:'+match[1]+'/'+match[2]+'/'+code,{
       method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
-      body:JSON.stringify({access_token:r.access_token,expires_in:Number(r.expires_in),scope:r.scope}),signal:AbortSignal.timeout(30000)})
+      body:JSON.stringify({pair,access_token:r.access_token,expires_in:Number(r.expires_in),scope:r.scope}),signal:AbortSignal.timeout(30000)})
      if(res.status!==204)throw Error()
      form.hidden=true;msg.textContent='Authorization delivered. Return to Anime Archive to check the sync result. You can close this tab.'
     }catch{retry('Check the six digits and local network permission. Restart sign-in in Windows if the code expired.')}

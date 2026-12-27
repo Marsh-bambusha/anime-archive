@@ -2,7 +2,7 @@
 
 Track episodes, rate anime and find your next series on **Windows, Android or the web**. Start in guest mode or use private Google Drive sync across devices.
 
-**[Open the website](https://marsh-bambusha.github.io/anime-archive/)** · [Windows installer](https://github.com/Marsh-bambusha/anime-archive/releases/download/v2.0.0/Anime-Archive-2.0.0-x64-Setup.exe) · [Android APK](https://github.com/Marsh-bambusha/anime-archive/releases/download/v1.0.0/Anime-Archive.apk) · [Code guide](CODE_GUIDE.md)
+**[Open the website](https://marsh-bambusha.github.io/anime-archive/)** · [Windows installer](https://github.com/Marsh-bambusha/anime-archive/releases/download/v2.1.0/Anime-Archive-2.1.0-x64-Setup.exe) · [Android APK](https://github.com/Marsh-bambusha/anime-archive/releases/download/v1.0.0/Anime-Archive.apk) · [Code guide](CODE_GUIDE.md)
 
 ![Desktop library in Midnight Sakura showing poster cards, ratings, watch status and genre filters](screenshots/library.jpg)
 
@@ -14,12 +14,12 @@ Track episodes, rate anime and find your next series on **Windows, Android or th
 
 | Platform | Download | Install |
 | --- | --- | --- |
-| Windows x64 | [Download installer](https://github.com/Marsh-bambusha/anime-archive/releases/download/v2.0.0/Anime-Archive-2.0.0-x64-Setup.exe) | Run Setup, then open Anime Archive from Start. Requires Microsoft Edge WebView2 Runtime. |
+| Windows x64 | [Download installer](https://github.com/Marsh-bambusha/anime-archive/releases/download/v2.1.0/Anime-Archive-2.1.0-x64-Setup.exe) | Run Setup, then open Anime Archive from Start. Requires Microsoft Edge WebView2 Runtime. |
 | Android 6+ | [Signed APK](https://github.com/Marsh-bambusha/anime-archive/releases/download/v1.0.0/Anime-Archive.apk) | Open the APK on your device. Google sign-in needs Google Play services. |
 
-The Windows installer is unsigned. Check its SHA-256 against the [release](https://github.com/Marsh-bambusha/anime-archive/releases/tag/v2.0.0).
+The Windows installer is unsigned. Check its SHA-256 against the [release](https://github.com/Marsh-bambusha/anime-archive/releases/tag/v2.1.0).
 
-On Windows, choose **Sign in**, enter the six digits in the browser on the same PC and allow local network access if prompted. Return to the app and wait for **Synced**. Sign in again after restarting or when access expires. On Android, in **Profile**, sign in with the same Google account as the website. Guest collections stay separate until you copy them. Keep a JSON backup before transferring data. Sync runs while the app is open. The shared file format has passed compatibility tests with sample records. Live Google account sync still needs end-to-end testing.
+On Windows, choose **Sign in**, enter the six digits in the browser on the same PC and allow local network access if prompted. Return to the app and wait for **Synced**. Leave **Stay signed in** checked to resume on restart. When access expires, your paired browser can open to renew it. On Android, in **Profile**, sign in with the same Google account as the website. Guest collections stay separate until you copy them. Keep a JSON backup before transferring data. Sync runs while the app is open. The shared file format has passed compatibility tests with sample records. Live Google account sync still needs end-to-end testing.
 
 [Windows build](windows/README.md) · [Android build](phone/README.md) · [Google Drive sync](#google-drive-sync)
 

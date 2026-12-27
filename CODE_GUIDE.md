@@ -88,7 +88,7 @@ Review git status and git diff --cached --name-only before pushing. The root all
 
 ## Native app
 
-The [Windows shell](windows/README.md) embeds website/index.html via Tauri. Keep the root Pages copy byte-identical. The desktop sign_in command opens website/pair.html on the hosted origin. Google Identity Services returns a temporary access token to the browser. The browser posts it to a short-lived local listener using a random path and a code from the app. The embedded interface calls connect, checks the account and runs the same Drive merge as the website. No desktop refresh token is stored.
+The [Windows shell](windows/README.md) embeds website/index.html via Tauri. Keep the root Pages copy byte-identical. The desktop sign_in command opens website/pair.html on the hosted origin. Google Identity Services returns a temporary access token to the browser. The browser posts it to a short-lived local listener using a random path and a code from the app. The embedded interface calls connect, checks the account and runs the same Drive merge as the website. No desktop refresh token is stored. Optional session persistence keeps the expiring token and browser pairing key in Windows Credential Manager. The browser verifies signed renewal requests and attempts silent Google authorization at the existing website callback. The desktop verifies the account ID before syncing.
 
 The [Android app](phone/README.md) uses phone/src/main.py for Flet, library.py for SQLite and Drive, and identity.py with MainActivity.kt for Android authorization. Run phone/test_archive.py before packaging.
 

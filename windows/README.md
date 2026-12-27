@@ -8,7 +8,7 @@ On the website, check that the account panel reports **Synced**. Browser guest t
 
 Choose **Sign in** in the Windows app. Enter the code from that window on the Anime Archive pairing page in your browser. Only do this on the same computer when you started the request. Allow the Google pop-up and local network access if prompted. Select the same Google account, then check the count next to **Synced** in the app. The code expires after three minutes. Restart sign-in for a new code if necessary.
 
-The app uses the same Drive app folder and merge logic as the site. The token is held in memory. Reconnect when it expires or after closing the app. Pending edits remain in the local WebView profile. Old Python and browser guest libraries are separate. Use JSON export and import to bring guest titles over. Keep backups before uninstalling or clearing local data.
+The app uses the same Drive app folder and merge logic as the site. With **Stay signed in** enabled, Windows Credential Manager stores the temporary token and pairing key. The paired browser stores a matching key and account ID. On expiry the app opens that browser to renew access automatically. Clearing browser data, changing browsers or revoking access can require pairing again. Sign out in Windows to delete the Windows credential. Leave the option unchecked on shared PCs. Pending edits remain in the local WebView profile. Old Python and browser guest libraries are separate. Use JSON export and import to bring guest titles over. Keep backups before uninstalling or clearing local data.
 
 ## Build from the repository root
 

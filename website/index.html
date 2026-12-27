@@ -3823,10 +3823,7 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
   entry.style.cssText='min-width:0;width:auto;padding:6px 10px;white-space:nowrap'
   el('addBtn').before(entry)
   if(desktop){
-    el('rememberChoice').hidden=true
-    el('rememberChoice').style.display='none'
-    el('rememberChoice').nextElementSibling.textContent='Sign in through your browser each session. Your guest library stays on this PC.'
-    el('rememberDrive').checked=false
+    el('rememberChoice').nextElementSibling.textContent='Windows Credential Manager protects your saved session. Your browser may open to renew Google access. Leave this off on shared PCs.'
   }
   function loadGoogle(){
     if(desktop)return Promise.resolve()
@@ -3858,6 +3855,7 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
     clearTimeout(wake)
     report(s,'Session expired. Sign in again to sync pending edits.','Reconnect')
     sync.textContent='Reconnect'
+    if(desktop&&s.remember&&navigator.onLine){setTimeout(()=>resumePC(true),300);return}
     if(dialog.open)loadGoogle().catch(()=>{})
   }
   async function request(s,url,options={}){
@@ -4044,6 +4042,15 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
     }
     const s=session
     s.remember=remember.checked
+    if(desktop){
+      try{
+        if(s.remember&&!response.cached)await desktop.invoke('save_session',{sub:s.sub,token,expires:Number(response.expires_in),pair:response.pair||''})
+        else if(!s.remember)await desktop.invoke('forget_session')
+      }catch{
+        s.remember=false
+        showToast('Windows could not save sign-in. This session will end when you close the app.')
+      }
+    }
     try{
       if(s.remember)localStorage.setItem(remembered,s.sub)
       else forget()
@@ -4075,7 +4082,7 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
         const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0')
         status.textContent='Enter '+code+' in your browser within 3 minutes. Keep this window open.'
         slot.disabled=sync.disabled=true
-        desktop.invoke('sign_in',{code}).then(async r=>{
+        desktop.invoke('sign_in',{code,remember:remember.checked}).then(async r=>{
           if(seq!==attempt||!dialog.open)return
           status.textContent='Verifying Google account…'
           try{await connect(r)}catch(err){
@@ -4103,10 +4110,10 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
     try{const next=fresh.concat(anime);record(next);display(next);s.copied=true;copy.hidden=true}
     catch{alert('Could not queue the copy. Free browser storage and retry.')}
   }
-  logout.onclick=()=>{
+  logout.onclick=async()=>{
     if(dirty||locked)return alert('Export unsaved changes before reloading.')
     if(session.pending.size&&!confirm('Changes are still queued on this browser. Sign in here again with the same account to finish syncing. Sign out?'))return
-    try{forget()}catch{return alert('Could not clear the saved sign-in. Check browser storage permissions and retry.')}
+    try{if(desktop)await desktop.invoke("forget_session");forget()}catch{return alert('Could not clear the saved sign-in. Check browser storage permissions and retry.')}
     session.token=''
     location.reload()
   }
@@ -4147,7 +4154,56 @@ addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.c
     entry.title='Google needs confirmation. Your guest library is open.'
     showToast('Google Drive is paused. Choose Reconnect to resume. You’re viewing the guest library.')
   }
+  async function returnToWindows(){
+    if(desktop||location.pathname!=='/anime-archive/'||!location.hash)return false
+    const args=new URLSearchParams(location.hash.slice(1))
+    let pending
+    try{pending=JSON.parse(sessionStorage.getItem('animeArchiveDesktopReturn'))}catch{return false}
+    if(!pending||pending.state!==args.get('state'))return false
+    history.replaceState(null,'',location.pathname)
+    sessionStorage.removeItem('animeArchiveDesktopReturn')
+    const result=document.createElement('p')
+    result.style='margin:12vh auto;padding:2rem;font-size:1.2rem;max-width:36rem'
+    document.body.replaceChildren(result)
+    result.textContent='Reconnecting Anime Archive…'
+    try{
+      if(Date.now()-pending.at>150000||!/^\d{4,5}$/.test(pending.port)||!/^[0-9a-f]{32}$/.test(pending.nonce))throw Error()
+      const ok=args.get('access_token')&&args.get('scope')?.split(' ').includes(scope)&&Number(args.get('expires_in'))>30
+      const res=await fetch('http://127.0.0.1:'+pending.port+'/'+pending.nonce+'/resume',{
+        method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
+        body:JSON.stringify(ok?{access_token:args.get('access_token'),scope:args.get('scope'),expires_in:Number(args.get('expires_in'))}:{access_token:'declined',scope,expires_in:60}),signal:AbortSignal.timeout(15000)})
+      if(!res.ok||!ok)throw Error()
+      result.textContent='Windows authorization renewed. You can close this tab.'
+    }catch{result.textContent='Return to Anime Archive and choose Reconnect.'}
+    return true
+  }
+  let renewing=false
+  async function resumePC(force=false){
+    const sub=saved()
+    if(!sub||renewing||!navigator.onLine||locked||dirty||session&&session.sub!==sub)return
+    renewing=true
+    const seq=++attempt
+    if(!dialog.open)dialog.showModal()
+    status.textContent='Restoring Google Drive… Choose Sign in to pair again if needed.'
+    slot.hidden=false
+    try{
+      const response=await desktop.invoke('resume_session',{sub,force})
+      if(seq!==attempt||saved()!==sub||!dialog.open)return
+      remember.checked=true
+      await connect(response,sub)
+      if(session?.ready&&valid(session)&&dialog.open)dialog.close()
+    }catch{
+      if(seq===attempt){
+        status.textContent='Google needs confirmation. Choose Sign in to reconnect.'
+        slot.hidden=false
+        entry.textContent='Reconnect'
+      }
+    }finally{renewing=false}
+  }
+  if(desktop)addEventListener('online',()=>{if(!valid(session))resumePC()})
   async function restore(){
+    if(desktop)return resumePC()
+    if(await returnToWindows())return
     if(location.pathname!=='/anime-archive/'||new URLSearchParams(location.search).has('privacy'))return
     const args=new URLSearchParams(location.hash.slice(1))
     const query=new URLSearchParams(location.search)
