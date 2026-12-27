@@ -1,12 +1,21 @@
 # Anime Archive
 
-Track episodes, rate anime and find your next series on **Windows, Android or the web**. Start in guest mode or use private Google Drive sync across devices.
+Keep track of what you’re watching, where you left off, and what to watch next. Start a watchlist in your browser, update an episode on your Android phone, or explore recommendations from the Windows app.
 
-**[Open the website](https://marsh-bambusha.github.io/anime-archive/)** · [Windows installer](https://github.com/Marsh-bambusha/anime-archive/releases/download/v2.1.0/Anime-Archive-2.1.0-x64-Setup.exe) · [Android APK](https://github.com/Marsh-bambusha/anime-archive/releases/download/v1.0.0/Anime-Archive.apk) · [Code guide](CODE_GUIDE.md)
+| Platform | Get started | Built with |
+| :-- | :-- | :-- |
+| **Web** | [Open the live library](https://marsh-bambusha.github.io/anime-archive/) · No installation | [HTML, CSS and JavaScript](website/) · IndexedDB |
+| **Windows x64** | [Download the 2.1.0 preview](https://github.com/Marsh-bambusha/anime-archive/releases/download/v2.1.0/Anime-Archive-2.1.0-x64-Setup.exe) · Unsigned installer | [Rust and Tauri](windows/) · WebView2 |
+| **Android 6+** | [Download the 1.0.0 APK](https://github.com/Marsh-bambusha/anime-archive/releases/download/v1.0.0/Anime-Archive.apk) · Signed Android package | [Python and Flet](phone/) · SQLite · Kotlin for Google sign-in |
 
-![Desktop library in Midnight Sakura showing poster cards, ratings, watch status and genre filters](screenshots/library.jpg)
+**Guest mode** keeps each library on its device. For **Cloud Sync**, sign in with the same Google account on each device. Your collection syncs through Anime Archive’s private folder in your Google Drive. You choose whether to copy existing guest titles.
 
-[Setup](#setup) · [Screenshots](#screenshots) · [Example results](#example-results) · [Architecture](#architecture) · [Backups](#backups) · [Development](#development)
+[Installation](#setup) · [Screenshots](#screenshots) · [Example results](#example-results) · [Architecture](#architecture) · [Backups](#backups) · [Code guide](CODE_GUIDE.md)
+
+<table>
+<tr><th width="73%">Windows and web · Library</th><th>Android · Edit a title</th></tr>
+<tr><td valign="top"><img src="screenshots/library.jpg" alt="Web library shared with the Windows interface, showing poster cards, episode progress and ratings"></td><td valign="top"><img src="screenshots/android-edit.png" alt="Android editor with progress, rating, notes and favourite controls"></td></tr>
+</table>
 
 ## Setup
 
@@ -19,7 +28,13 @@ Track episodes, rate anime and find your next series on **Windows, Android or th
 
 The Windows installer is unsigned. Check its SHA-256 against the [release](https://github.com/Marsh-bambusha/anime-archive/releases/tag/v2.1.0).
 
-On Windows, choose **Sign in**, enter the six digits in the browser on the same PC and allow local network access if prompted. Return to the app and wait for **Synced**. Leave **Stay signed in** checked to resume on restart. When access expires, your paired browser can open to renew it. On Android, in **Profile**, sign in with the same Google account as the website. Guest collections stay separate until you copy them. Keep a JSON backup before transferring data. Sync runs while the app is open. The shared file format has passed compatibility tests with sample records. Live Google account sync still needs end-to-end testing.
+### Connect your devices
+
+1. **Web** — Choose **Sign in** on the hosted site. If you started as a guest, export a JSON backup before copying titles into your Google library.
+2. **Windows** — Choose **Sign in** and enter the six digits in the browser on the same PC. Allow local network access if prompted. Leave **Stay signed in** checked on a private PC. Your paired browser may open to renew access.
+3. **Android** — Open **Profile** and choose the same Google account. Tap a title to update your episode count, rating or notes.
+
+Keep the apps open until sync finishes. Confirm the title count before importing a backup. If you see an empty guest library, check which account is connected first.
 
 [Windows build](windows/README.md) · [Android build](phone/README.md) · [Google Drive sync](#google-drive-sync)
 
@@ -40,15 +55,9 @@ Use [Google Drive sync](#google-drive-sync) to access your library across device
 
 ## Screenshots
 
-### Native apps
+### Windows, web and Android
 
-Windows uses Rust and Tauri with the same interface as the website. Android uses Python and Flet.
-
-
-
-<p align="center"><img src="screenshots/android-edit.png" alt="Android editor with episode counts, ratings, notes and favourite controls" width="300"></p>
-
-On Android, tap a title to update your progress, rating, notes or favourites. The screenshot above shows the signed APK running on an emulator with sample data. The remaining screenshots show the website.
+The side-by-side preview above shows the web library and the Android app running on an emulator with sample data. Windows embeds the web interface in a Tauri window. Use **Discover** for recommendations and **Statistics** to review your watch history. Android has its own touch interface for quick updates on the go.
 
 ### Google Sign-In and Cloud Sync
 
@@ -125,22 +134,19 @@ Open **Statistics** to see **15 episodes** and **6.0 estimated hours**. The app 
 
 ## Architecture
 
-GitHub Pages serves the same [index.html](index.html) that you can open locally. The browser handles editing, filtering, statistics, and persistence.
+Windows embeds the same [library interface](website/index.html) served by GitHub Pages. Android has a separate interface and local database. All three use the same Drive file format for optional sync.
 
 ```mermaid
 flowchart TD
-    Pages["GitHub Pages"] --> App["Anime Archive · index.html"]
-    File["Local HTML file"] --> App
-    State <-->|"Signed in on Pages"| Drive["Google Drive · private app data"]
-    subgraph Browser["Browser"]
-        App --> UI["Library · Discover · Statistics"]
-        UI <--> State["Collection and filters"]
-        State <-->|"Load and save"| Storage["localStorage · guest library, settings and pending edits"]
-        State -->|Snapshots| DB["IndexedDB · recovery, covers and file handles"]
-        UI <-->|"Cached artwork"| DB
-    end
-    State <-->|"Import and export"| JSON["User-selected JSON file"]
-    UI <-->|"Online lookups"| APIs["Anime catalogues and image hosts"]
+    Web["Web · GitHub Pages"] --> UI["Shared HTML, CSS and JavaScript"]
+    Win["Windows · Rust and Tauri"] --> UI
+    UI <--> Storage["Local storage and IndexedDB per device"]
+    Phone["Android · Python and Flet"] <--> DB["SQLite"]
+    Phone --> Auth["Kotlin · Google Play services"]
+    UI <-->|Signed in| Drive["Google Drive · private app data"]
+    Phone <-->|Signed in| Drive
+    UI <--> JSON["JSON backup"]
+    Phone <--> JSON
 ```
 
 - **Library** applies search and filters across the full collection before rendering up to 48 cards per page. Each season can have its own progress, rating, and format under **Options → Edit**.
