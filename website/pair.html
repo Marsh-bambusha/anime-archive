@@ -16,7 +16,11 @@ button{background:linear-gradient(100deg,#ff94ca,#cbaaff);border:none;font-weigh
 <form><label>Enter the six digits shown in the Windows app<input required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="off"></label>
 <button disabled>Sign in with Google</button></form><p role="status"></p></main>
 <script>
-const match=location.hash.match(/^#(\d{4,5})-([0-9a-f]{32})(?:-(true|false))?$/)
+// Keep the request only in this history entry so reloads survive URL cleanup.
+const prior=history.state
+const until=location.hash?Date.now()+180000:Number(prior?.until||0)
+const request=location.hash||(until>Date.now()?prior?.request:'')||''
+const match=request.match(/^#(\d{4,5})-([0-9a-f]{32})(?:-(true|false))?$/)
 const resume=location.hash.match(/^#resume-(\d{4,5})-([0-9a-f]{32})-(\d{10})-([a-f0-9]{64})$/)
 const binding='animeArchivePCv1'
 async function renewBrowser(){
@@ -39,17 +43,25 @@ async function renewBrowser(){
   location.replace('https://accounts.google.com/o/oauth2/v2/auth?'+params)
  }catch{msg.textContent='This browser is no longer paired. Choose Sign in again in Anime Archive.'}
 }
-history.replaceState(null,'',location.pathname)
+history.replaceState(match?{request,until}:null,'',location.pathname+location.search)
+addEventListener('hashchange',()=>{if(location.hash)location.reload()})
 const form=document.querySelector('form'),button=document.querySelector('button'),msg=document.querySelector('[role=status]')
 if(resume)renewBrowser()
 function ready(){
  if(resume)return
- if(!match||+match[1]<1024||+match[1]>65535){msg.textContent='Start sign-in from the Windows app.';return}
+ if(!match||+match[1]<1024||+match[1]>65535){form.hidden=true;msg.textContent='This tab has no active pairing request. Close it and choose Sign in in the Windows app to open a fresh tab.';return}
  const scope='https://www.googleapis.com/auth/drive.appdata'
- function retry(text){msg.textContent=text;button.disabled=false}
+ function expired(){
+  form.hidden=true
+  history.replaceState(null,'',location.pathname+location.search)
+  msg.textContent='This code expired. Close this tab and start sign-in again in the Windows app.'
+ }
+ const timer=setTimeout(expired,Math.max(0,until-Date.now()))
+ function retry(text){if(Date.now()>=until)return expired();msg.textContent=text;button.disabled=false}
  button.disabled=false
  form.onsubmit=e=>{
   e.preventDefault()
+  if(Date.now()>=until)return expired()
   const code=form.querySelector('input').value
   button.disabled=true
   msg.textContent='Choose the Google account you use on the website.'
@@ -71,6 +83,8 @@ function ready(){
       method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
       body:JSON.stringify({pair,access_token:r.access_token,expires_in:Number(r.expires_in),scope:r.scope}),signal:AbortSignal.timeout(30000)})
      if(res.status!==204)throw Error()
+     clearTimeout(timer)
+     history.replaceState(null,'',location.pathname+location.search)
      form.hidden=true;msg.textContent='Authorization delivered. Return to Anime Archive to check the sync result. You can close this tab.'
     }catch{retry('Check the six digits and local network permission. Restart sign-in in Windows if the code expired.')}
    }

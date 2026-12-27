@@ -40,3 +40,4 @@
 !/windows/setup.nsi
 !/windows/README.md
 !/windows/test_sync.py
+!/windows/test_pair.py

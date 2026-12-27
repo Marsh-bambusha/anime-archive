@@ -1,0 +1,32 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+ b=p.chromium.launch(channel="msedge",headless=True)
+ page=b.new_page()
+ page.set_default_timeout(5000)
+ def route(r):
+  if "pair.html" in r.request.url:return r.fulfill(path="website/pair.html")
+  if "userinfo" in r.request.url:return r.fulfill(json={"sub":"demo"})
+  if "gsi/client" in r.request.url:return r.fulfill(content_type="application/javascript",body="""window.google={accounts:{oauth2:{initTokenClient:o=>({requestAccessToken:()=>o.callback({access_token:'demo',expires_in:3600,scope:o.scope})}),hasGrantedAllScopes:()=>true}}}""")
+  if r.request.url.endswith("/123456") and len(r.request.post_data_json["pair"])==64 and r.request.post_data_json["access_token"]=="demo":return r.fulfill(status=204)
+  r.abort()
+ page.route("**/*",route)
+ page.goto("https://marsh-bambusha.github.io/anime-archive/website/pair.html?v=211#51234-"+"a"*32+"-true")
+ assert page.is_enabled('button')
+ page.reload()
+ assert page.is_enabled('button')
+ page.fill("input","123456")
+ page.click("button")
+ page.wait_for_timeout(1300)
+ assert "Authorization delivered" in page.locator("[role=status]").inner_text()
+ page.reload()
+ assert not page.is_visible('input')
+ for suffix in ('','-false','-true'):
+  page.goto("about:blank")
+  page.goto("https://marsh-bambusha.github.io/anime-archive/website/pair.html?v=211#51234-"+"a"*32+suffix)
+  assert page.is_enabled('button')
+  page.evaluate("history.replaceState({...history.state,until:1},'')")
+  page.reload()
+  assert not page.is_visible('input')
+ print("Initial pairing, refresh, completed code, legacy links and expiry passed")
+ b.close()
+
