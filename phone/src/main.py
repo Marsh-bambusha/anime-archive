@@ -37,14 +37,14 @@ query($ids: [Int]) {
   Page(perPage: 50) {
     media(type: ANIME, idMal_in: $ids) {
       idMal
-      relations { edges { relationType node { type } } }
+      relations { edges { relationType node { type id idMal title { english romaji native } } } }
     }
   }
 }
 """
 
 
-def sequel_flags(records):
+def sequel_flags(records,links=None):
     # Only public catalogue IDs are sent. A PREQUEL edge points back from
     # the candidate to its predecessor. SEQUEL points in the other direction.
     ids=list(dict.fromkeys(int(a["malId"]) for a in records if str(a.get("malId","")).isdigit()))
@@ -60,6 +60,14 @@ def sequel_flags(records):
                 try:
                     edges=row["relations"]["edges"]
                     if isinstance(edges,list):
+                        if links is not None:
+                            related=set()
+                            for edge in edges:
+                                node=edge["node"]
+                                if node["type"]=="ANIME" and edge["relationType"]!="CHARACTER":
+                                    related.update(keys(dict(malId=node.get("idMal"),aniId=node.get("id"),
+                                                     alt=list((node.get("title") or {}).values()))))
+                            links[int(row["idMal"])]=related
                         flags[int(row["idMal"])]=any(
                             edge["relationType"]=="PREQUEL" and edge["node"]["type"]=="ANIME"
                             for edge in edges)
@@ -70,13 +78,28 @@ def sequel_flags(records):
     return flags
 
 
-def suggestions(records,items,hide=True,genre="Any genre",order="Top rated",flags=None):
-    seen=set(index_library(items))
+def suggestions(records,items,hide=True,genre="Any genre",order="Top rated",flags=None,links=None):
+    library=set(index_library(items))
+    seen=library.copy()
+    # Follow catalogue links through other known candidates, even across pages.
+    blocked=set(library)
+    if links:
+        pending=dict(links)
+        while pending:
+            linked=[mid for mid,related in pending.items()
+                    if "malId"+str(mid) in blocked or not blocked.isdisjoint(related)]
+            if not linked:
+                break
+            for mid in linked:
+                blocked.add("malId"+str(mid))
+                blocked.update(k for k in pending.pop(mid) if k.startswith(("malId","aniId")))
     flags=flags or {}
     out=[]
     for a in records:
         ids=set(keys(a))
         if seen & ids or (genre!="Any genre" and genre not in a.get("tags",[])):
+            continue
+        if not blocked.isdisjoint(ids):
             continue
         if hide and flags.get(a.get("malId")) is not False:
             continue
@@ -129,6 +152,45 @@ def rich_details(a):
     return info
 
 
+def library_key(item,order):
+    title=item["title"].casefold()
+    if not order.startswith("Rating"):
+        return title
+    rating=float(item.get("rating") or 0)
+    return (not rating,-rating if order=="Rating high to low" else rating,title)
+
+
+def watched_count(a):
+    if a.get("status")=="watched" or a.get("watched"):
+        return int(a.get("eps") or a.get("ep") or 0)
+    return int(a.get("ep") or 0)
+
+
+def aired_count(a):
+    """Return a confirmed final total or latest aired episode, never a future episode."""
+    if a.get("eps"):
+        return int(a["eps"])
+    field="id" if a.get("aniId") else "idMal" if a.get("malId") else "search"
+    term=a.get("aniId") or a.get("malId") or a.get("title") or a.get("name")
+    if not term:
+        return 0
+    kind="String" if field=="search" else "Int"
+    query="query($v:"+kind+"){Media(type:ANIME,"+field+":$v){id episodes status title{english romaji native}}}"
+    def request(q,v):
+        return httpx.post("https://graphql.anilist.co",timeout=6,json={"query":q,"variables":v}).raise_for_status().json()["data"]
+    try:
+        media=request(query,{"v":term if field=="search" else int(term)})["Media"]
+        if field=="search" and not set(keys(a)).intersection(keys(dict(alt=media["title"].values()))):
+            return 0
+        if media["status"]=="FINISHED" and media["episodes"]:
+            return media["episodes"]
+        result=request("query($id:Int,$now:Int){Page(perPage:1){airingSchedules(mediaId:$id,airingAt_lesser:$now,sort:TIME_DESC){episode}}}",
+                       {"id":media["id"],"now":int(time.time())})
+        return result["Page"]["airingSchedules"][0]["episode"]
+    except (ValueError,TypeError,KeyError,IndexError,httpx.HTTPError):
+        return 0
+
+
 async def main(page: ft.Page):
     page.title = "Anime Archive"
     page.theme_mode = ft.ThemeMode.DARK
@@ -160,6 +222,17 @@ async def main(page: ft.Page):
     cache={}
     details_cache={}
     relations={}
+    links={}
+    library_order="List order"
+    episode_cache={}
+    episode_lock=asyncio.Semaphore(2)
+    async def resolve_episodes(a,control):
+        async with episode_lock:
+            count=await asyncio.to_thread(aired_count,a)
+        episode_cache[a["id"]]=count
+        if count and control.page:
+            control.value=("Completed  ·  " if compact else "")+f"{count} ep watched"+("  ★ "+str(a["rating"]) if a.get("rating") else "")
+            control.update()
     batch=1
     next_page=2
     genre="Any genre"
@@ -197,6 +270,9 @@ async def main(page: ft.Page):
         note("Could not save. Check storage and reopen the library.")
 
     def change(item,old=None):
+        if item and item.get("status")=="watched":
+            item["watched"]=True
+            item["ep"]=watched_count(item)
         if old and next((x for x in lib.items() if x["id"]==old["id"]),None)!=old:
             note("This title changed during sync. Open it again.")
             return False
@@ -248,10 +324,15 @@ async def main(page: ft.Page):
             error.value=reason
             error.visible=True
             page.update()
+        def update_count(e):
+            if status.value=="watched" and count.value and count.value.isdigit() and int(count.value):
+                ep.value=count.value
+                page.update()
+        status.on_change=count.on_change=update_count
         def save(e):
             try:
                 n,total=int(ep.value or 0),int(count.value or 0)
-                if owner is not lib or not title.value.strip() or min(n,total)<0 or (total and n>total):
+                if owner is not lib or not title.value.strip() or min(n,total)<0 or (total and n>total and status.value!="watched"):
                     raise ValueError()
                 if poster.value and not poster.value.startswith("https://") and poster.value!=source.get("poster"):
                     raise ValueError()
@@ -262,8 +343,12 @@ async def main(page: ft.Page):
                 invalid("Already in your library.")
                 return
             complete=status.value=="watched"
-            if complete and total:
-                n=total
+            if complete:
+                n=total or max(n,aired_count(dict(source,title=title.value.strip())))
+                if not n:
+                    return invalid("Episode total unavailable. Enter the watched count.")
+                if owner is not lib:
+                    return
             now=int(time.time()*1000)
             history=list(source.get("history") or [])
             if n>source.get("ep",0):
@@ -340,6 +425,11 @@ async def main(page: ft.Page):
             close()
             edit(a,known)
         def save_item(updated):
+            if updated.get("status")=="watched" and not watched_count(updated):
+                updated["ep"]=aired_count(updated)
+                if not updated["ep"]:
+                    note("Enter the episode count in Edit to complete this title.")
+                    return
             if owner is not lib or page.views[-1] is not view:
                 return
             if not known:
@@ -364,6 +454,13 @@ async def main(page: ft.Page):
                 part=updated["seasons"][idx]
             else:
                 part=updated
+            if done and not part.get("eps"):
+                part["ep"]=max(part.get("ep") or 0,aired_count(part))
+                if not part["ep"]:
+                    e.control.value=False
+                    page.update()
+                    note("Episode count unavailable. Try again online.")
+                    return
             part.update(watched=done,status="watched" if done else "watchlist",
                         ep=(part.get("eps") or part.get("ep",0)) if done else 0)
             save_item(updated)
@@ -451,6 +548,9 @@ async def main(page: ft.Page):
         if key not in details_cache:
             page.run_task(enrich)
 
+    def toggle_favourite(a):
+        change(dict(a,favorite=not a.get("favorite"),updated=int(time.time()*1000)),a)
+
     def card(a,known=True):
         status=STATUS.get(a.get("status"),"Watchlist") if known else "+ Add"
         poster=a.get("poster") or ""
@@ -460,21 +560,35 @@ async def main(page: ft.Page):
         sub=f"{progress}/{a.get('eps') or '—'} ep" if known else f"{a.get('type') or 'TV'} · {a.get('eps') or '—'} ep"
         if a.get("rating"):
             sub+="  ★ "+str(a["rating"])
-        title=ft.Text(("♥ " if a.get("favorite") else "")+a["title"],weight=ft.FontWeight.W_600,max_lines=2,
+        if known and a.get("status")=="watched" and not a.get("eps"):
+            sub=(f"{progress} ep watched" if progress else "Total unknown")+("  ★ "+str(a["rating"]) if a.get("rating") else "")
+        missing=known and a.get("status")=="watched" and not progress
+        if missing and episode_cache.get(a["id"]):
+            sub=f'{episode_cache[a["id"]]} ep watched'+("  ★ "+str(a["rating"]) if a.get("rating") else "")
+        progress_text=ft.Text((status+"  ·  " if known and compact else "")+sub,size=11,
+                              color=accent if compact else MUTED,max_lines=1,overflow=ft.TextOverflow.ELLIPSIS)
+        if missing and a["id"] not in episode_cache and (a.get("aniId") or a.get("malId")):
+            episode_cache[a["id"]]=0
+            page.run_task(resolve_episodes,a,progress_text)
+        heart=ft.IconButton(I.FAVORITE if a.get("favorite") else I.FAVORITE_BORDER,
+                            tooltip="Remove favourite" if a.get("favorite") else "Add to favourites",
+                            icon_size=19,icon_color=PINK if a.get("favorite") else INK,bgcolor="#DA151328",
+                            width=38,height=38,on_click=lambda e:toggle_favourite(a))
+        title=ft.Text(a["title"],weight=ft.FontWeight.W_600,max_lines=2,
                       overflow=ft.TextOverflow.ELLIPSIS,color=INK,size=12)
         if compact:
             return ft.Container(ft.Row([
                 ft.Container(art,width=49,height=66,border_radius=7,clip_behavior=ft.ClipBehavior.ANTI_ALIAS),
-                ft.Column([title,ft.Text((status+"  ·  " if known else "")+sub,size=11,color=accent,max_lines=1,
-                          overflow=ft.TextOverflow.ELLIPSIS)],expand=True,spacing=3,alignment=ft.MainAxisAlignment.CENTER),
-                ft.Icon(I.CHEVRON_RIGHT if known else I.ADD_ROUNDED,color=accent,size=19)
+                ft.Column([title,progress_text],expand=True,spacing=3,alignment=ft.MainAxisAlignment.CENTER),
+                heart if known else ft.Icon(I.ADD_ROUNDED,color=accent,size=19)
             ],spacing=10),padding=ft.padding.only(left=3,right=9),border_radius=10,bgcolor=PANEL,
                 on_click=lambda e:details(a,known),ink=True)
         badge=ft.Container(text(status,10,accent,True),bgcolor="#F0151328",padding=ft.padding.symmetric(horizontal=6,vertical=3),
                            border_radius=6,left=5,bottom=5)
         cover=ft.Stack([ft.Container(art,left=0,right=0,top=0,bottom=0),badge],expand=True)
-        caption=ft.Container(ft.Column([ft.Container(title,expand=True),ft.Text(sub,size=11,color=MUTED,max_lines=1,
-                             overflow=ft.TextOverflow.ELLIPSIS)],spacing=1),padding=ft.padding.symmetric(horizontal=7,vertical=5),height=61)
+        if known:
+            cover.controls.append(ft.Container(heart,right=3,top=3))
+        caption=ft.Container(ft.Column([ft.Container(title,expand=True),progress_text],spacing=1),padding=ft.padding.symmetric(horizontal=7,vertical=5),height=61)
         return ft.Container(ft.Column([cover,caption],spacing=0),border_radius=12,clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
                             bgcolor=PANEL,on_click=lambda e:details(a,known),ink=True)
 
@@ -491,7 +605,7 @@ async def main(page: ft.Page):
         items=lib.items()
         key=(query.value or "").strip().casefold()
         if active==1:
-            fresh=suggestions(results,items,False,order="Relevance") if key else suggestions(results,items,hide,genre,order,relations)
+            fresh=suggestions(results,items,False,order="Relevance") if key else suggestions(results,items,hide,genre,order,relations,links)
             visible_items[:]=[(a,False) for a in fresh]
             unknown=hide and not key and any(a.get("malId") not in relations for a in results)
             summary.value=(f"{len(fresh)} new · Unverified titles hidden. Tap to retry." if unknown
@@ -500,6 +614,10 @@ async def main(page: ft.Page):
         else:
             visible_items[:]=[(x,True) for x in items if (state=="all" or (state=="fav" and x.get("favorite")) or x.get("status","watchlist")==state)
                    and key in (x["title"]+" "+str(x.get("japanese") or "")+" "+" ".join(x.get("tags") or [])).casefold()]
+            if library_order!="List order":
+                visible_items.sort(key=lambda pair:library_key(pair[0],library_order))
+                if library_order=="Z–A":
+                    visible_items.reverse()
         compact=bool(key)
         layout_grid()
         if visible_items:
@@ -582,14 +700,16 @@ async def main(page: ft.Page):
                         if ticket!=generation:
                             return
                         missing=[a for a in records if a.get("malId") not in relations]
-                        if hide and missing:
-                            flags=await asyncio.to_thread(sequel_flags,missing)
+                        if missing:
+                            found_links={}
+                            flags=await asyncio.to_thread(sequel_flags,missing,found_links)
                             if ticket!=generation:
                                 return
                             relations.update(flags)
+                            links.update(found_links)
                             if not flags:
                                 break
-                        if n==4 or len(suggestions(records,lib.items(),hide,genre,order,relations))>=12:
+                        if n==4 or len(suggestions(records,lib.items(),hide,genre,order,relations,links))>=12:
                             break
                         try:
                             extra=await asyncio.to_thread(catalogue,"",batch+n)
@@ -780,6 +900,11 @@ async def main(page: ft.Page):
         else:
             saver.save_file(file_name="anime-archive.json")
 
+    def sort_library(e):
+        nonlocal library_order
+        library_order=e.control.data
+        browse(True)
+
     def render():
         nonlocal state,accent
         items=lib.items()
@@ -788,6 +913,10 @@ async def main(page: ft.Page):
         top=[text(heading,20,strong=True),counter]
         if active==1:
             top[0]=ft.Column([text("DISCOVER",10,accent,True),text("Find your next anime",16,strong=True)],tight=True,spacing=1)
+        if active==0:
+            top.append(ft.PopupMenuButton(icon=I.SORT_ROUNDED,tooltip="Sort library",items=[
+                ft.PopupMenuItem(text=k,data=k,on_click=sort_library)
+                for k in ["List order","A–Z","Z–A","Rating high to low","Rating low to high"]]))
         if active<2:
             top.append(ft.IconButton(I.ADD_ROUNDED,icon_color=BG,bgcolor=accent,icon_size=21,
                 tooltip="Add anime",on_click=lambda e:edit(),width=40,height=40))
@@ -831,7 +960,7 @@ async def main(page: ft.Page):
             return
         if active==2:
             scores=[float(a["rating"]) for a in items if a.get("rating")]
-            total=sum(int(a.get("ep") or 0)+sum(int(s.get("ep") or 0) for s in a.get("seasons") or []) for a in items)
+            total=sum(watched_count(a)+sum(watched_count(s) for s in a.get("seasons") or []) for a in items)
             stats=[box(ft.Row([ft.Column([text(n,24,accent,True),text(k,12,MUTED)],expand=True)
                    for k,n in [("Titles",len(items)),("Episodes",total),("Avg rating",round(sum(scores)/len(scores),1) if scores else "—")]]))]
             for k,label in STATUS.items():

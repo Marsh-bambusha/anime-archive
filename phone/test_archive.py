@@ -104,6 +104,17 @@ class Tests(unittest.TestCase):
             post.side_effect=main.httpx.TimeoutException("offline")
             self.assertEqual(main.sequel_flags(records),{})
 
+    def test_franchise_progress_and_order(self):
+        library=[dict(title="One Piece"),dict(title="Gintama")]
+        links={3:{"title:onepiece"},4:{"title:gintama"},5:{"malId4"}}
+        rows=[dict(title=str(i),malId=i) for i in range(3,7)]
+        for hide in (True,False):
+            self.assertEqual(main.suggestions(rows,library,hide,flags=dict.fromkeys(range(3,7),False),links=links),rows[-1:])
+        self.assertEqual(main.watched_count(dict(status="watched",eps=201,ep=0)),201)
+        titles=[dict(title="Z",rating=9),dict(title="A",rating=4),dict(title="B",rating=0)]
+        for order,expected in [("A–Z","ABZ"),("Rating high to low","ZAB"),("Rating low to high","AZB")]:
+            self.assertEqual("".join(a["title"] for a in sorted(titles,key=lambda a:main.library_key(a,order))),expected)
+
     def test_views(self):
         from unittest.mock import patch
         async def exercise():
