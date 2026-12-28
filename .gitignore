@@ -45,3 +45,4 @@
 !/windows/test_sync.py
 !/windows/test_pair.py
 !/screenshots/android-discover.png
+!/windows/test_discover.py

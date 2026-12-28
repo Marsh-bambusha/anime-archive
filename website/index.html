@@ -2803,30 +2803,25 @@ function isSequelTitle(title,baseItem){
  if(/[:：〜~]|\s[-–—]\s|\d+$/.test(title))return true;
  return bn.length>=4&&(tn.startsWith(bn+' ')||bn.startsWith(tn+' '));
 }
-function isAnySequelCandidate(c){
- if(!c)return false;
- if(c.hasAnimePrequel)return true;
- if(['OVA','ONA','Special','TV Special','CM','PV','Music'].includes(c.type)&&/\b(ova|oad|special|recap|movie|film|part|season|sequel|episode)\b/i.test(c.title))return true;
- if(['OVA','Special','TV Special','CM','PV','Music'].includes(c.type))return true;
- const names=[c.title,c.japanese,...(c.alt||[])].filter(Boolean);
- for(const raw of names){
-  const s=String(raw);
-  // Explicit Season 2+, Part 2+, Cour 2+, Final Season, 2nd Season, II/III/IV/V/VI, S2/S3, etc.
-  if(/\b(?:season|part|cour|stage|act|chapter|phase|series|arc|book|volume|vol|file|case|instalment|installment|entry|half|cour)\s*(?:[2-9]|1\d|ii|iii|iv|v|vi|vii|viii|ix|x|two|three|four|five)\b/i.test(s))return true;
-  if(/\b(?:2nd|3rd|4th|5th|6th|7th|8th|9th|second|third|fourth|fifth|sixth|final|last|next|new|sequel|after\s+story|another|encore| climax|concluding|conclusion)\s+(?:season|series|stage|part|cour|chapter|arc|raid|war|gig|attack|battle|session|phase|act|term|semester|year|tour|festival|game|match|round|episode|story|world|life|days)\b/i.test(s))return true;
-  if(/\b(?:the\s+final|final\s+season|final\s+chapter|final\s+arc|final\s+act|the\s+movie|movie\s*\d*|film\s*\d*|recap|ova|oad|special|specials|prologue|epilogue|side\s+story|spin[-\s]?off|after\s+story)\b/i.test(s))return true;
-  // Roman numerals II, III, IV, V, VI at end of title or before colon/dash/space
-  if(/(?:\s+[:：-]\s*|\s+)(?:II|III|IV|VI|VII|VIII|IX|S2|S3|S4|S5|R2|Zoku)(?:$|\s*[:：\-(!])/i.test(s))return true;
-  // Multiple exclamation marks or apostrophes/symbols used for sequels (e.g. Working!!, K-On!!, Gintama', Gintama°, Dog Days'', Non Non Biyori Repeat, etc.)
-  if(/(?:!!+|''+|['’]\s*$|°|\.\.|♪|★\s*2|☆\s*2)/.test(s)&&!/\b(punch|keijo|pokemon|yu-gi-oh|digimon|naruto|bleach|one\s+piece|haikyu)\b/i.test(s))return true;
-  // Japanese sequel markers: 第2期, 2期, 続, 完結編, 劇場版, 弐, 参, 貳, 參, etc.
-  if(/(?:第[2-9２-９二三四五六七八]期|[2-9２-９]期|続編|完結編|最終章|最終回|劇場版|後編|中編|第[2-9２-９二三四]クール|第[2-9２-９二三四]部|第[2-9２-９二三四]章|続・|〜続〜|Ⅱ|Ⅲ|Ⅳ|Ⅴ)/.test(s))return true;
-  // Trailing number 2..9 on titles (excluding known numbers like 86, 100, 999, 29, 0, 1)
-  if(/\s+[2-9]$/.test(s.trim())&&!/\b(level|age|psycho|room|area|route|type|unit|no|episode|floor|district|sector|century|year|19\d\d|20\d\d)\b/i.test(s))return true;
- }
- // Check synopsis for ANY sequel/continuation/spin-off/movie phrasing
- if(c.syn&&/(?:\b(?:second|third|fourth|fifth|sixth|seventh|2nd|3rd|4th|5th|final|new|next|direct|immediate)\s+(?:season|instalment|installment|part|cour|arc|entry|half|series|chapter|stage|film|movie)\b|\bsequel\s+(?:to|of|series|film|movie)\b|\bcontinuation\s+of\b|\bfollowing\s+the\s+events\s+of\b|\bpicks\s+up\s+(?:where|after)\b|\bafter\s+defeating\b|\breturns\s+for\s+a\s+second\b|\bspin[-\s]?off\s+of\b|\bside\s+story\s+(?:to|of)\b|\bset\s+after\s+the\s+events\s+of\b|\bprequel\s+(?:to|of)\b)/i.test(c.syn.slice(0,450)))return true;
- return false;
+// Like Android, classify the candidate by its outgoing anime PREQUEL links.
+function animePrequelFlag(media){
+ const edges=media?.relations?.edges;
+ if(!Array.isArray(edges)||edges.some(e=>!e?.relationType||(e.relationType==='PREQUEL'&&!e.node?.type)))return null;
+ return edges.some(e=>e.relationType==='PREQUEL'&&e.node.type==='ANIME');
+}
+async function verifyFallbackRelations(list){
+ const ids=[...new Set(list.filter(c=>c.hasAnimePrequel==null).map(c=>c.malId).filter(Number.isSafeInteger))];
+ if(!ids.length)return;
+ const query='query($ids:[Int]){Page(perPage:50){media(type:ANIME,idMal_in:$ids){idMal relations{edges{relationType node{type}}}}}}';
+ try{
+  const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({query,variables:{ids}}),signal:AbortSignal.timeout(8000)});
+  if(!r.ok)return;
+  const d=await r.json();
+  if(d.errors?.length)return;
+  const flags=new Map(d.data.Page.media.map(m=>[m.idMal,animePrequelFlag(m)]));
+  for(const c of list)if(c.hasAnimePrequel==null)c.hasAnimePrequel=flags.get(c.malId)??null;
+ }catch{/* Leave unverified entries hidden until refresh. */}
 }
 function relOf(c){
  if(!relMap){
@@ -2877,28 +2872,8 @@ const cleanSyn=t=>String(t||'')
 const fromJikan=x=>({malId:x.mal_id,title:x.title_english||x.title,alt:[x.title,x.title_english,x.title_japanese,...(x.title_synonyms||[])].filter(Boolean),japanese:x.title_japanese||'',poster:x.images?.webp?.large_image_url||x.images?.jpg?.large_image_url||'',score:x.score||0,year:x.year||x.aired?.prop?.from?.year||'',eps:x.episodes||0,tags:[...(x.genres||[]),...(x.themes||[])].map(g=>g.name),type:x.type||'',syn:cleanSyn(x.synopsis),status:x.status||'',studios:(x.studios||[]).map(g=>g.name).slice(0,2).join(', '),aired:x.aired?.string||'',url:x.url||'',malUrl:x.url||('https://myanimelist.net/anime/'+x.mal_id),aniUrl:'https://anilist.co/search/anime?search='+encodeURIComponent(x.title_english||x.title||'')});
 const fromKitsu=x=>{const a=x.attributes||{},t=a.titles||{};return{title:t.en||t.en_jp||a.canonicalTitle,alt:[a.canonicalTitle,...Object.values(t)].filter(Boolean),japanese:t.ja_jp||'',poster:a.posterImage?.large||a.posterImage?.medium||'',score:a.averageRating?+a.averageRating/10:0,year:(a.startDate||'').slice(0,4),eps:a.episodeCount||0,tags:[],type:a.subtype||'',syn:cleanSyn(a.synopsis),status:a.status||'',studios:'',aired:a.startDate||'',url:'https://kitsu.io/anime/'+(a.slug||x.id),malUrl:'',aniUrl:'https://anilist.co/search/anime?search='+encodeURIComponent(t.en||t.en_jp||a.canonicalTitle||'')};};
 
-// Convert an AniList Media node into a Discover candidate; if the node is a sequel, automatically walk its PREQUEL relation to Season 1!
-function fromAniListMedia(m){
- if(!m)return null;
- let root=m;
- const edges=m.relations?.edges||[];
- const animePrequels=edges.filter(e=>e&&['PREQUEL','PARENT'].includes(e.relationType)&&e.node&&e.node.type==='ANIME');
- if(prefs.hideSeq&&animePrequels.length){
-  // Walk to the earliest prequel node available in relations
-  const pNode=animePrequels[0].node;
-  const pEdges=pNode.relations?.edges||[];
-  const deeperPrequels=pEdges.filter(e=>e&&['PREQUEL','PARENT'].includes(e.relationType)&&e.node&&e.node.type==='ANIME');
-  if(deeperPrequels.length&&deeperPrequels[0].node?.title){
-   root=deeperPrequels[0].node;
-  }else if(pNode.title){
-   root=pNode;
-  }
-  // If even `root` still has an unresolved anime prequel, mark it so `isAnySequelCandidate` drops it
-  const rootEdges=root.relations?.edges||[];
-  if(rootEdges.some(e=>e&&['PREQUEL','PARENT'].includes(e.relationType)&&e.node?.type==='ANIME')){
-   return {title:'',hasAnimePrequel:true,alt:[]};
-  }
- }
+function fromAniListMedia(root){
+ if(!root)return null;
  const t=root.title||{};
  const title=t.english||t.romaji||t.native||'';
  return {
@@ -2918,7 +2893,7 @@ function fromAniListMedia(m){
   url:root.siteUrl||'',
   malUrl:root.idMal?'https://myanimelist.net/anime/'+root.idMal:'',
   aniUrl:root.id?'https://anilist.co/anime/'+root.id:'',
-  hasAnimePrequel:false
+  hasAnimePrequel:animePrequelFlag(root)
  };
 }
 
@@ -2942,19 +2917,7 @@ async function fetchAniListDiscoverPage(cat,genre,page){
     coverImage{extraLarge large}
     description(asHtml:false)
     studios(isMain:true){nodes{name}}
-    relations{
-     edges{
-      relationType(version:2)
-      node{
-       id idMal type format status episodes seasonYear averageScore genres synonyms siteUrl
-       title{english romaji native}
-       coverImage{extraLarge large}
-       description(asHtml:false)
-       studios(isMain:true){nodes{name}}
-       relations{edges{relationType(version:2) node{id idMal type format status episodes seasonYear averageScore genres siteUrl title{english romaji native} coverImage{extraLarge large} description(asHtml:false)}}}
-      }
-     }
-    }
+    relations{edges{relationType node{type}}}
    }
   }
  }`;
@@ -2972,6 +2935,7 @@ async function fetchAniListDiscoverPage(cat,genre,page){
   });
   if(!r.ok)throw new Error('HTTP '+r.status);
   const d=await r.json();
+  if(d.errors?.length)throw Error("Incomplete catalogue");
   return (d?.data?.Page?.media||[]).map(fromAniListMedia).filter(Boolean);
  }finally{clearTimeout(timer);}
 }
@@ -2984,18 +2948,14 @@ function isAllowedCandidate(c,have){
  const k=titleNorm(c.title);
  if(dismissed.has(k)||disc.seen.has(k))return false;
  if(c.alt.some(n=>have.has(titleNorm(n))))return false;
- const inMyFranchise=!!relOf(c);
- const isSeq=isAnySequelCandidate(c);
- // Discover is strictly for titles not represented in the user's library, including sequels/franchise entries.
- if(prefs.hideSeq&&(inMyFranchise||isSeq))return false;
+ if(prefs.hideSeq&&c.hasAnimePrequel!==false)return false;
  return true;
 }
 function cleanDisc(){
  const have=libNames();
  disc.list=disc.list.filter(c=>{
   if(excluded(c)||c.alt.some(n=>have.has(titleNorm(n)))||dismissed.has(titleNorm(c.title)))return false;
-  const inMyFranchise=!!relOf(c),isSeq=isAnySequelCandidate(c);
-  if(prefs.hideSeq&&(inMyFranchise||isSeq))return false;
+  if(prefs.hideSeq&&c.hasAnimePrequel!==false)return false;
   return true;
  });
  if(disc.i>=disc.list.length)disc.i=0;
@@ -3016,11 +2976,11 @@ async function fetchDiscBatch(){
  let gid='';
  if(gname){try{gid=(await genreMap())[gname.toLowerCase()]?.id||'';}catch(e){}}
  const collected=[];
- const batchForms=new Set(disc.list.flatMap(x=>[...nameForms(x.title)]));
+ disc.unverified=false;
  for(let attempt=0;attempt<3&&collected.length<10;attempt++){
   const pg=nextPageFor(key,cat);
   let raw=[];
-  // 1. Primary: AniList GraphQL (resolves PREQUEL relations directly to Season 1 so 2nd+ seasons are never suggested)
+  // 1. Primary: AniList GraphQL
   try{
    raw=await fetchAniListDiscoverPage(cat,gname,pg);
   }catch(e){}
@@ -3048,11 +3008,12 @@ async function fetchDiscBatch(){
    disc.pages.get(key)?.clear();
    continue;
   }
+  if(prefs.hideSeq){
+   await verifyFallbackRelations(raw);
+   if(raw.some(c=>c.hasAnimePrequel==null))disc.unverified=true;
+  }
   for(const c of raw){
    if(isAllowedCandidate(c,have)){
-    const cf=[...nameForms(c.title)];
-    if(prefs.hideSeq&&cf.some(f=>f.length>=4&&batchForms.has(f)))continue;
-    cf.forEach(f=>batchForms.add(f));
     disc.seen.add(titleNorm(c.title));
     collected.push(c);
    }
@@ -3069,21 +3030,21 @@ async function loadDisc(append=false){
  disc.busy=true;disc.err='';$('discoverLoadMore').disabled=true;$('discoverLoadMore').textContent='Loading…';
  if(!append)renderDisc();
  try{
-  const cat=prefs.cat,gname=prefs.genre;
+  const cat=prefs.cat,gname=prefs.genre,hide=prefs.hideSeq;
   const batch=await fetchDiscBatch();
-  if(cat!==prefs.cat||gname!==prefs.genre){disc.again=true;batch.length=0}disc.exhausted=!batch.length;if(append&&disc.list.length){
+  if(cat!==prefs.cat||gname!==prefs.genre||hide!==prefs.hideSeq){disc.again=true;disc.seen.clear();batch.length=0}disc.exhausted=!batch.length;if(append&&disc.list.length){
    disc.list=disc.list.concat(batch);
   }else{
    disc.list=batch;
    disc.i=0;
   }
-  disc.reason=CATS[cat][0]+(gname?' · '+gname:'')+(prefs.hideSeq?' · 1st Seasons Only':' · Including Your Sequels');
-  disc.key=cat+'|'+gname+'|'+(prefs.hideSeq?1:0);
-  cacheDisc();
+  disc.reason=CATS[cat][0]+(gname?' · '+gname:'')+(prefs.hideSeq?' · Hide sequels':' · Including sequels');
+  disc.key="relations-v1|"+cat+'|'+gname+'|'+(prefs.hideSeq?1:0);
+  if(!disc.unverified)cacheDisc();
  }catch(e){
   if(!disc.list.length)disc.err='Check your connection and try again.';
  }
- disc.busy=false;if(!disc.list.length&&!disc.err)disc.err='No matches available. Check your connection or try another filter.';if($('discoverLoadMore')){$('discoverLoadMore').disabled=false;$('discoverLoadMore').textContent='Load more recommendations';}renderDisc();renderDiscoverResults();
+ disc.busy=false;if(!disc.list.length&&!disc.err)disc.err=disc.unverified?'AniList relationships unavailable. Refresh to retry or turn off Hide sequels.':'No matches available. Check your connection or try another filter.';if($('discoverLoadMore')){$('discoverLoadMore').disabled=false;$('discoverLoadMore').textContent='Load more recommendations';}renderDisc();renderDiscoverResults();
  if(disc.again){disc.again=false;loadDisc(false);}
 }
 function initDisc(){
@@ -3093,7 +3054,7 @@ function initDisc(){
  genreMap().then(m=>{$('dcGenre').innerHTML='<option value="">Any genre</option>'+Object.values(m).sort((a,b)=>a.name.localeCompare(b.name)).map(g=>`<option>${esc(g.name)}</option>`).join('');$('dcGenre').value=prefs.genre;}).catch(()=>{});
  try{
   const c=JSON.parse(localStorage.getItem(DISC)||'null');
-  const expectedKey=prefs.cat+'|'+prefs.genre+'|'+(prefs.hideSeq?1:0);
+  const expectedKey="relations-v1|"+prefs.cat+'|'+prefs.genre+'|'+(prefs.hideSeq?1:0);
   if(c&&c.key===expectedKey&&Date.now()-c.t<432e5&&c.list&&c.list.length){
    disc.list=c.list;disc.reason=c.reason;disc.key=c.key;cleanDisc();
    if(disc.list.length>3){disc.list.forEach(x=>disc.seen.add(titleNorm(x.title)));renderDisc();return;}
@@ -3150,7 +3111,7 @@ function renderDiscoverResults(){
  }
  const host=$('discoverResults');if(!host)return;
  if(!disc.list.length){
-  host.innerHTML=`<div class="disc-empty">${disc.busy?'Finding new anime recommendations…':disc.err?'Could not load recommendations. Check your connection, then refresh.':'No new titles found for these filters.'}</div>`;
+  host.innerHTML=`<div class="disc-empty">${disc.busy?'Finding new anime recommendations…':disc.err?esc(disc.err):'No new titles found for these filters.'}</div>`;
   $('discoverCount').textContent=disc.busy?'Searching catalogue…':'0 new recommendations';return;
  }
  host.innerHTML=disc.list.map((c,i)=>`<article class="disc-result" data-discover-card="${i}" role="button" tabindex="0" aria-label="View details for ${esc(c.title)}">
@@ -3164,7 +3125,7 @@ function renderDiscoverResults(){
     <button type="button" data-discover-action="skip" data-i="${i}">Not interested</button>
    </div>
   </div></article>`).join('');
- $('discoverCount').textContent=`${disc.list.length} new recommendations`;
+ $('discoverCount').textContent=`${disc.list.length} new recommendations`+(disc.unverified&&prefs.hideSeq?" · Unverified titles hidden. Refresh to retry.":"");
 }
 $('spot').addEventListener('click',e=>{
  const pick=e.target.closest('[data-home-pick]');if(!pick)return;
