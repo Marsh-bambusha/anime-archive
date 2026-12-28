@@ -1802,7 +1802,7 @@ body[data-theme-preset="festival"] .foot{color:#a9a7c8;border-top:1px solid #ffb
   
 </aside><header class="hero"><div class="wrap"><div class="top"><div class="brand"><span>✦</span> ANIME ARCHIVE</div><span style="display:flex;gap:8px"><button id="addManyBtn" type="button">☰ Add many</button><button class="primary" id="addBtn" type="button">＋ Add anime</button></span></div><h1>Your anime.<br><em>Your universe.</em></h1><p>A home for every series, sequel and story in your collection.</p><div class="stats"><div class="stat"><b id="total">0</b><small>Total anime</small></div><div class="stat"><b id="watched">0</b><small>Watched</small></div><div class="stat"><b id="notWatched">0</b><small>Not watched</small></div><div class="stat"><b id="queue">0</b><small>To watch</small></div><div class="stat"><b id="rated">0</b><small>Rated by you</small></div></div><aside class="spot" id="spot" hidden><div class="spothead"><small>✦ DISCOVER</small><label title="Checked: Only suggest 1st seasons / standalone anime. Unchecked: Include sequels &amp; new seasons of shows in your library."><input type="checkbox" id="dcHideSeq" checked>Hide sequels</label><select id="dcCat" aria-label="Category"><option value="top">Top rated</option><option value="popular">Most popular</option><option value="airing">Airing now</option><option value="upcoming">Upcoming</option><option value="random">Random explore</option></select><select id="dcGenre" aria-label="Genre"><option value="">Any genre</option></select><button type="button" id="dcRefresh" title="Load a fresh batch of suggestions" style="padding:6px 9px">↻</button></div><div class="spotcard"><div class="spotposter" id="spPoster">✦</div><div class="spotinfo"><small id="spLabel"></small><h3 id="spTitle"></h3><div class="jp" id="spJp" lang="ja"></div><div class="rel" id="spRel" hidden></div><div class="meta" id="spMeta"></div><div class="syn" id="spSyn"></div><div class="tags" id="spTags"></div><div class="spotbtns"><button type="button" id="spAdd" class="primary">＋ Watchlist</button><button type="button" id="spWatched" title="Add this anime as watched">✓ Watched</button><button type="button" id="spAlt" title="Add as its own card instead" hidden>New card</button><button type="button" id="spDet">Details</button><button type="button" id="spPrev" title="Previous recommendation">← Previous</button><button type="button" id="spNext">Next →</button><button type="button" id="spSkip" title="Not for me — don’t suggest again">✕</button></div></div></div><div class="topgenres"><small>MORE PICKS</small><div id="spMore"></div></div></aside>
 </div></header>
-<div class="toolbar"><div class="wrap controls"><div class="search"><input id="search" type="search" placeholder="Search titles, #tag, rating:8, -word…  ( / )" title="Tips: #isekai · rating:&gt;=8 · status:watching · is:unrated · -ecchi · &quot;exact phrase&quot; · typos are forgiven" autocomplete="off"></div><div class="filters"><button class="active" data-filter="all">All<b id="n-all"></b></button><button data-filter="watchlist">Watchlist<b id="n-watchlist"></b></button><button data-filter="watching">Watching<b id="n-watching"></b></button><button data-filter="watched">Watched<b id="n-watched"></b></button></div><div class="gwrap"><button id="genreMenuBtn" type="button">🏷 Genres ▾</button><div class="gpanel" id="genrePanel" hidden><input id="genreSearch" type="search" placeholder="Search genres…" autocomplete="off"><div class="glist" id="genreList"></div><div class="gfoot"><button id="genreClear" type="button">Clear</button></div></div></div><select id="sort"><option value="custom">My list order</option><option value="title">Title A–Z</option><option value="rating">My rating: high to low</option></select><button id="genreBtn" title="Fetch genres for titles that have none">🏷 Fetch genres</button><button id="randomBtn" title="Random pick from your watchlist">🎲 Surprise me</button><button id="viewBtn" title="Grid / list view">☰</button><button id="selBtn">Select</button><button id="insightsBtn" title="Rating insights">📊</button><button id="themeBtn" title="Light / dark">◐</button><button id="retryPostersBtn">↻ Retry posters</button><span id="posterStatus" style="font-size:11px;color:#9aa7bd">Poster lookup ready</span><button id="exportBtn">Export</button><button id="importBtn">Import</button><input id="importFile" type="file" accept="application/json" hidden></div></div>
+<div class="toolbar"><div class="wrap controls"><div class="search"><input id="search" type="search" placeholder="Search titles, #tag, rating:8, -word…  ( / )" title="Tips: #isekai · rating:&gt;=8 · status:watching · is:unrated · -ecchi · &quot;exact phrase&quot; · typos are forgiven" autocomplete="off"></div><div class="filters"><button class="active" data-filter="all">All<b id="n-all"></b></button><button data-filter="watchlist">Watchlist<b id="n-watchlist"></b></button><button data-filter="watching">Watching<b id="n-watching"></b></button><button data-filter="watched">Watched<b id="n-watched"></b></button></div><div class="gwrap"><button id="genreMenuBtn" type="button">🏷 Genres ▾</button><div class="gpanel" id="genrePanel" hidden><input id="genreSearch" type="search" placeholder="Search genres…" autocomplete="off"><div class="glist" id="genreList"></div><div class="gfoot"><button id="genreClear" type="button">Clear</button></div></div></div><select id="sort"><option value="custom">My list order</option><option value="title">Title A–Z</option><option value="reverse">Title Z–A</option><option value="rating">My rating: high to low</option><option value="ascending">My rating: low to high</option></select><button id="genreBtn" title="Fetch genres for titles that have none">🏷 Fetch genres</button><button id="randomBtn" title="Random pick from your watchlist">🎲 Surprise me</button><button id="viewBtn" title="Grid / list view">☰</button><button id="selBtn">Select</button><button id="insightsBtn" title="Rating insights">📊</button><button id="themeBtn" title="Light / dark">◐</button><button id="retryPostersBtn">↻ Retry posters</button><span id="posterStatus" style="font-size:11px;color:#9aa7bd">Poster lookup ready</span><button id="exportBtn">Export</button><button id="importBtn">Import</button><input id="importFile" type="file" accept="application/json" hidden></div></div>
 <main id="discoverPage" class="wrap discover-page" hidden>
   <div class="discover-page-heading">
     <div><span>DISCOVER</span><h1>Find your next anime</h1><p>Recommendations from the catalogue, excluding titles already in your library.</p></div>
@@ -2216,7 +2216,44 @@ $('importFile').onchange=async e=>{
 }
 
 
-function save(){idx=null;relMap=null;dirty=true;flushSave()}
+const completionState=new WeakMap();
+let airingQueue=Promise.resolve();
+async function airedCount(a){
+ const field=a.aniId?'id':'idMal',v=Number(a.aniId||a.malId);
+ if(!Number.isSafeInteger(v)||v<=0)return;
+ async function request(query,variables){
+  const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,variables}),signal:AbortSignal.timeout(8000)});
+  if(!r.ok)throw Error('Episode lookup unavailable');
+  return (await r.json()).data;
+ }
+ const media=(await request('query($v:Int){Media(type:ANIME,'+field+':$v){id episodes status}}',{v})).Media;
+ if(media.status==='FINISHED'&&media.episodes)return {total:media.episodes,count:media.episodes};
+ const page=await request('query($id:Int,$now:Int){Page(perPage:1){airingSchedules(mediaId:$id,airingAt_lesser:$now,sort:TIME_DESC){episode}}}',{id:media.id,now:Math.floor(Date.now()/1000)});
+ return {count:page.Page.airingSchedules[0]?.episode};
+}
+function syncProgress(initial=false){
+ for(const parent of anime)for(const a of [parent,...parent.seasons]){
+  const done=a.status==='watched'||(!a.status&&a.watched);
+  const previous=completionState.get(a);
+  completionState.set(a,!!done);
+  if(initial)continue;
+  if('watched' in a)a.watched=!!done;
+  if(!done)continue;
+  if(a.eps){a.ep=a.eps;continue}
+  if(previous||!(a.aniId||a.malId))continue;
+  const before=a.ep;
+  const current=()=>anime.includes(parent)&&(a===parent||parent.seasons.includes(a))&&completionState.get(a)&&!a.eps&&a.ep===before;
+  airingQueue=airingQueue.then(async()=>{
+   if(!current())return;
+   const result=await airedCount(a);
+   if(!current()||!Number.isSafeInteger(result?.count)||result.count<=0)return;
+   if(result.total)a.eps=result.total;
+   a.ep=result.total||Math.max(before||0,result.count);
+   parent.updated=Date.now();cardCache.delete(parent.id);save();renderPreservingScroll();
+  }).catch(()=>{/* Keep saved completion and existing progress offline. */});
+ }
+}
+function save(){syncProgress();idx=null;relMap=null;dirty=true;flushSave()}
 
 function updateStats(){$('total').textContent=anime.length;$('watched').textContent=anime.filter(a=>a.status==='watched').length;$('notWatched').textContent=anime.filter(a=>a.status!=='watched').length;$('queue').textContent=anime.filter(a=>a.status==='watchlist').length;$('rated').textContent=anime.filter(a=>a.rating>0).length;$('n-all').textContent=anime.length;$('n-watchlist').textContent=anime.filter(a=>a.status==='watchlist').length;$('n-watched').textContent=anime.filter(a=>a.status==='watched').length;$('n-watching').textContent=anime.filter(a=>a.status==='watching').length;}
 function updateDashboard(){
@@ -2233,7 +2270,8 @@ $('toastUndo').onclick=()=>{if(toastUndo)toastUndo();$('toast').hidden=true;toas
 function saveView(){const v=JSON.stringify({filter,sort:sortMode,list:$('grid').classList.contains('list'),theme:document.documentElement.dataset.theme||''});if(v===saveView.last)return;saveView.last=v;try{localStorage.setItem('animeArchiveView',v)}catch(e){}}
 function isMovieType(a){return /movie|film/i.test(String(a.type||''));}
 function isTvType(a){return /^(tv|tv short|series|tv series)$/i.test(a.type);}
-function filtered(){let arr=anime.filter(a=>(filter==='all'||(filter==='favorite'?a.favorite:filter==='rated'?Number(a.rating)>0:a.status===filter))&&(mediaTypeFilter==='all'||(mediaTypeFilter==='movie'?isMovieType(a):mediaTypeFilter==='other'?!isMovieType(a)&&!isTvType(a):isTvType(a)))&&matchesSearch(a)&&[...genres].every(g=>a.tags.includes(g)));if(sortMode==='title')arr.sort((a,b)=>a.title.localeCompare(b.title));if(sortMode==='rating')arr.sort((a,b)=>b.rating-a.rating||a.title.localeCompare(b.title));if(searchTerm&&sortMode==='custom'){const q=fold(searchTerm);const r=a=>{const t=fold(a.title);return t===q?3:t.startsWith(q)?2:t.includes(' '+q)?1:0};arr.sort((a,b)=>r(b)-r(a));}return arr;}
+function filtered(){let arr=anime.filter(a=>(filter==='all'||(filter==='favorite'?a.favorite:filter==='rated'?Number(a.rating)>0:a.status===filter))&&(mediaTypeFilter==='all'||(mediaTypeFilter==='movie'?isMovieType(a):mediaTypeFilter==='other'?!isMovieType(a)&&!isTvType(a):isTvType(a)))&&matchesSearch(a)&&[...genres].every(g=>a.tags.includes(g)));if(sortMode==='title')arr.sort((a,b)=>a.title.localeCompare(b.title));if(sortMode==='reverse')arr.sort((a,b)=>b.title.localeCompare(a.title));
+if(['rating','ascending'].includes(sortMode))arr.sort((a,b)=>Number(!!b.rating)-Number(!!a.rating)||(sortMode==='rating'?b.rating-a.rating:a.rating-b.rating)||a.title.localeCompare(b.title));if(searchTerm&&sortMode==='custom'){const q=fold(searchTerm);const r=a=>{const t=fold(a.title);return t===q?3:t.startsWith(q)?2:t.includes(' '+q)?1:0};arr.sort((a,b)=>r(b)-r(a));}return arr;}
 function card(a){let poster=a.poster?`<img loading="lazy" decoding="async" ${coverAttrs(a)} alt="Poster for ${esc(a.title)}" onload="posterLoaded(this)" onerror="posterFailed(this.closest('.card').dataset.id,this)">`:'';return `<article tabindex="0" class="card${sel.has(a.id)?' sel':''}" draggable="true" data-id="${esc(a.id)}"><div class="poster">${poster}<div class="placeholder"><b>✦</b><span>${esc(a.title)}</span></div><div class="rating">${a.rating?'★ '+a.rating+'/10':'☆ Not rated'}</div><div class="status ${a.status}">${{watched:'✓ Watched',watching:'▶ Watching',hold:'On hold',dropped:'Dropped',watchlist:'Watchlist'}[a.status]}</div></div><button class="heart" data-action="favorite" data-id="${esc(a.id)}" aria-label="Favourite ${esc(a.title)}" aria-pressed="${!!a.favorite}">${a.favorite?"♥":"♡"}</button><div class="info"><div class="title" title="${esc(a.title+(a.notes?' — '+a.notes:''))}">${esc(a.title)}</div><small class="format">${esc(a.type)}${a.year?" · "+esc(a.year):""}</small><div class="japanese" lang="ja" title="${esc(a.japanese)}">${esc(a.japanese)}</div>${a.tags.length?`<div class="tags">${a.tags.slice(0,3).map(t=>`<i data-tag="${esc(t.replace(/\s+/g,'-'))}">${esc(t)}</i>`).join('')}</div>`:''}<progress aria-label="Episode progress" value="${a.status==="watched"?1:a.eps?a.ep/a.eps:0}" max="1"></progress><div class="tiny"><span title="${esc(a.seasons.map(x=>x.name).join(', '))}">${a.rating?'Your score':'Your rating'}${a.seasons.length?' · +'+a.seasons.length+' season'+(a.seasons.length>1?'s':''):''}</span><span>${a.status==='watched'?'Completed':a.status==='watching'?'Ep '+a.ep+(a.eps?' / '+a.eps:''):labels[a.status]}</span></div><div class="cardactions"><select data-action="quickrate" data-id="${esc(a.id)}" aria-label="Rate ${esc(a.title)}">${rateOptions(a.rating)}</select><button data-action="advance" data-id="${esc(a.id)}">${{hold:'Resume',dropped:'Resume',watchlist:'▶ Start',watching:'+1 ep',watched:'↺ Reset'}[a.status]}</button></div><details class="operations"><summary>••• Options</summary><div class="cardactions"><button data-action="edit" data-id="${esc(a.id)}">Edit</button><button data-action="delete" data-id="${esc(a.id)}">Remove</button></div></details></div></article>`;}
 function renderPreservingScroll(){
  const savedY=window.scrollY||document.documentElement.scrollTop||0;
@@ -2665,7 +2703,7 @@ $('grid').addEventListener('change',e=>{
 });
 $('editor').addEventListener('click',e=>{if(e.target===$('editor'))$('editor').close()});
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!$('editor').open&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('search').focus()}});
-try{const p=JSON.parse(localStorage.getItem('animeArchiveView')||'{}');if(['all','watchlist','watching','watched','rated','favorite','hold','dropped'].includes(p.filter))filter=p.filter;if(p.list)$('grid').classList.add('list');if(p.theme)document.documentElement.dataset.theme=p.theme;if(['custom','title','rating'].includes(p.sort)){sortMode=p.sort;$('sort').value=p.sort}}catch(e){}
+try{const p=JSON.parse(localStorage.getItem('animeArchiveView')||'{}');if(['all','watchlist','watching','watched','rated','favorite','hold','dropped'].includes(p.filter))filter=p.filter;if(p.list)$('grid').classList.add('list');if(p.theme)document.documentElement.dataset.theme=p.theme;if(['custom','title','rating','reverse','ascending'].includes(p.sort)){sortMode=p.sort;$('sort').value=p.sort}}catch(e){}
 document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x.dataset.filter===filter));
 const ST=s=>['watched','watching','hold','dropped'].includes(s)?s:'watchlist';const EXTRA=a=>({type:String(a.type||a.format||'TV'),ep:Math.max(0,Number(a.ep)||0),eps:Math.max(0,Number(a.eps)||0),tags:Array.isArray(a.tags)?a.tags.map(String):[],notes:String(a.notes||''),seasons:Array.isArray(a.seasons)?a.seasons.map(x=>({...x,name:String(x&&x.name||''),eps:Math.max(0,Number(x&&x.eps)||0),year:String(x&&x.year||''),watched:!!(x&&x.watched)})).filter(x=>x.name):[]});
 const fold=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -2771,6 +2809,7 @@ $('seasonList').oninput=e=>{
  if(k==='status')s.watched=s.status==='watched'
 }
 function validProgress(){
+ if($('statusInput').value==='watched'&&+$('epsInput').value)$('epInput').value=$('epsInput').value;
  if(+$('epsInput').value&&+$('epInput').value>+$('epsInput').value||editSeasons.some(s=>!s.name||s.eps&&s.ep>s.eps)){alert('Give every part a name and check that watched episodes do not exceed the total.');return false}
  return true
 }
@@ -2804,6 +2843,31 @@ function isSequelTitle(title,baseItem){
  return bn.length>=4&&(tn.startsWith(bn+' ')||bn.startsWith(tn+' '));
 }
 // Like Android, classify the candidate by its outgoing anime PREQUEL links.
+function mediaKeys(m){
+ const keys=[];
+ if(m.idMal||m.malId)keys.push('mal:'+(m.idMal||m.malId));
+ const id=m.aniId||(typeof m.title==='object'&&m.id);
+ if(id)keys.push('ani:'+id);
+ const names=typeof m.title==='object'?Object.values(m.title||{}):[m.title,m.name,m.japanese];
+ return keys.concat(names.map(titleNorm).filter(Boolean).map(t=>'name:'+t));
+}
+function relatedKeys(media){
+ return (media.relations?.edges||[]).filter(e=>e?.node?.type==='ANIME'&&e.relationType!=='CHARACTER').flatMap(e=>mediaKeys({...e.node,aniId:e.node.id}));
+}
+// Follow connected anime across the fetched pages, including specials and alternate versions.
+function libraryFranchise(rows){
+ const known=new Set(anime.flatMap(a=>[a,...a.seasons].flatMap(mediaKeys)));
+ const blocked=new Set();
+ const links=rows.map(c=>[c,[...mediaKeys(c),...(c.relatedKeys||[])]]);
+ let changed;
+ do{
+  changed=false;
+  for(const [c,keys] of links)if(!blocked.has(c)&&keys.some(k=>known.has(k))){
+   blocked.add(c);keys.forEach(k=>known.add(k));changed=true;
+  }
+ }while(changed);
+ return blocked;
+}
 function animePrequelFlag(media){
  const edges=media?.relations?.edges;
  if(!Array.isArray(edges)||edges.some(e=>!e?.relationType||(e.relationType==='PREQUEL'&&!e.node?.type)))return null;
@@ -2812,15 +2876,19 @@ function animePrequelFlag(media){
 async function verifyFallbackRelations(list){
  const ids=[...new Set(list.filter(c=>c.hasAnimePrequel==null).map(c=>c.malId).filter(Number.isSafeInteger))];
  if(!ids.length)return;
- const query='query($ids:[Int]){Page(perPage:50){media(type:ANIME,idMal_in:$ids){idMal relations{edges{relationType node{type}}}}}}';
+ const query='query($ids:[Int]){Page(perPage:50){media(type:ANIME,idMal_in:$ids){idMal relations{edges{relationType node{type id idMal title{english romaji native}}}}}}}';
  try{
   const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({query,variables:{ids}}),signal:AbortSignal.timeout(8000)});
   if(!r.ok)return;
   const d=await r.json();
   if(d.errors?.length)return;
-  const flags=new Map(d.data.Page.media.map(m=>[m.idMal,animePrequelFlag(m)]));
-  for(const c of list)if(c.hasAnimePrequel==null)c.hasAnimePrequel=flags.get(c.malId)??null;
+  const flags=new Map(d.data.Page.media.map(m=>[m.idMal,m]));
+  for(const c of list)if(c.hasAnimePrequel==null){
+   const media=flags.get(c.malId);
+   c.hasAnimePrequel=animePrequelFlag(media);
+   if(media)c.relatedKeys=relatedKeys(media);
+  }
  }catch{/* Leave unverified entries hidden until refresh. */}
 }
 function relOf(c){
@@ -2893,7 +2961,7 @@ function fromAniListMedia(root){
   url:root.siteUrl||'',
   malUrl:root.idMal?'https://myanimelist.net/anime/'+root.idMal:'',
   aniUrl:root.id?'https://anilist.co/anime/'+root.id:'',
-  hasAnimePrequel:animePrequelFlag(root)
+  relatedKeys:relatedKeys(root),hasAnimePrequel:animePrequelFlag(root)
  };
 }
 
@@ -2917,7 +2985,7 @@ async function fetchAniListDiscoverPage(cat,genre,page){
     coverImage{extraLarge large}
     description(asHtml:false)
     studios(isMain:true){nodes{name}}
-    relations{edges{relationType node{type}}}
+    relations{edges{relationType node{type id idMal title{english romaji native}}}}
    }
   }
  }`;
@@ -2943,7 +3011,8 @@ async function fetchAniListDiscoverPage(cat,genre,page){
 async function genreMap(){try{const m=JSON.parse(localStorage.getItem(GMAP));if(m&&Object.keys(m).length)return m;}catch(e){}for(const base of ['https://api.tenrai.org/v1/genres/anime','https://api.jikan.moe/v4/genres/anime']){try{const d=await fetchJSON(base,8000),m={};(d.data||[]).forEach(g=>{if(!/hentai|erotica/i.test(g.name))m[g.name.toLowerCase()]={id:g.mal_id,name:g.name};});if(Object.keys(m).length){try{localStorage.setItem(GMAP,JSON.stringify(m))}catch(e){}return m;}}catch(e){}}return {};}
 const savePrefs=()=>{try{localStorage.setItem('animeArchiveDiscPrefs',JSON.stringify(prefs))}catch(e){}};
 function cacheDisc(){try{localStorage.setItem(DISC,JSON.stringify({t:Date.now(),list:disc.list,reason:disc.reason,key:disc.key}))}catch(e){}}
-function isAllowedCandidate(c,have){
+function isAllowedCandidate(c,have,blocked=libraryFranchise([c])){
+ if(blocked.has(c))return false;
  if(excluded(c)||!c||!c.title||!c.poster||['Music','CM','PV'].includes(c.type))return false;
  const k=titleNorm(c.title);
  if(dismissed.has(k)||disc.seen.has(k))return false;
@@ -2953,7 +3022,9 @@ function isAllowedCandidate(c,have){
 }
 function cleanDisc(){
  const have=libNames();
+ const blocked=libraryFranchise(disc.list);
  disc.list=disc.list.filter(c=>{
+  if(blocked.has(c))return false;
   if(excluded(c)||c.alt.some(n=>have.has(titleNorm(n)))||dismissed.has(titleNorm(c.title)))return false;
   if(prefs.hideSeq&&c.hasAnimePrequel!==false)return false;
   return true;
@@ -2975,7 +3046,7 @@ async function fetchDiscBatch(){
  const have=libNames();
  let gid='';
  if(gname){try{gid=(await genreMap())[gname.toLowerCase()]?.id||'';}catch(e){}}
- const collected=[];
+ const collected=[],candidates=[];
  disc.unverified=false;
  for(let attempt=0;attempt<3&&collected.length<10;attempt++){
   const pg=nextPageFor(key,cat);
@@ -3008,12 +3079,15 @@ async function fetchDiscBatch(){
    disc.pages.get(key)?.clear();
    continue;
   }
+  await verifyFallbackRelations(raw);
   if(prefs.hideSeq){
-   await verifyFallbackRelations(raw);
    if(raw.some(c=>c.hasAnimePrequel==null))disc.unverified=true;
   }
+  candidates.push(...raw);
+  const blocked=libraryFranchise([...disc.list,...candidates]);
+  for(let i=collected.length-1;i>=0;i--)if(blocked.has(collected[i]))collected.splice(i,1);
   for(const c of raw){
-   if(isAllowedCandidate(c,have)){
+   if(isAllowedCandidate(c,have,blocked)){
     disc.seen.add(titleNorm(c.title));
     collected.push(c);
    }
@@ -3038,8 +3112,9 @@ async function loadDisc(append=false){
    disc.list=batch;
    disc.i=0;
   }
+  cleanDisc();
   disc.reason=CATS[cat][0]+(gname?' · '+gname:'')+(prefs.hideSeq?' · Hide sequels':' · Including sequels');
-  disc.key="relations-v1|"+cat+'|'+gname+'|'+(prefs.hideSeq?1:0);
+  disc.key="relations-v2|"+cat+'|'+gname+'|'+(prefs.hideSeq?1:0);
   if(!disc.unverified)cacheDisc();
  }catch(e){
   if(!disc.list.length)disc.err='Check your connection and try again.';
@@ -3054,7 +3129,7 @@ function initDisc(){
  genreMap().then(m=>{$('dcGenre').innerHTML='<option value="">Any genre</option>'+Object.values(m).sort((a,b)=>a.name.localeCompare(b.name)).map(g=>`<option>${esc(g.name)}</option>`).join('');$('dcGenre').value=prefs.genre;}).catch(()=>{});
  try{
   const c=JSON.parse(localStorage.getItem(DISC)||'null');
-  const expectedKey="relations-v1|"+prefs.cat+'|'+prefs.genre+'|'+(prefs.hideSeq?1:0);
+  const expectedKey="relations-v2|"+prefs.cat+'|'+prefs.genre+'|'+(prefs.hideSeq?1:0);
   if(c&&c.key===expectedKey&&Date.now()-c.t<432e5&&c.list&&c.list.length){
    disc.list=c.list;disc.reason=c.reason;disc.key=c.key;cleanDisc();
    if(disc.list.length>3){disc.list.forEach(x=>disc.seen.add(titleNorm(x.title)));renderDisc();return;}
@@ -3165,12 +3240,12 @@ function addNew(c){
  save();render();showToast(`Added “${c.title}” to your watchlist`);dropDisc(c);
 }
 function addSeason(c,it){
- attachSeasonTo(it,{name:c.title,eps:c.eps||0,year:String(c.year||''),watched:false});
+ attachSeasonTo(it,{name:c.title,aniId:c.aniId,malId:c.malId,eps:c.eps||0,year:String(c.year||''),watched:false});
  dropDisc(c);
 }
 function addWatched(c){
  const it=relOf(c);
- if(it){attachSeasonTo(it,{name:c.title,eps:c.eps||0,year:String(c.year||''),watched:true});}
+ if(it){attachSeasonTo(it,{name:c.title,aniId:c.aniId,malId:c.malId,eps:c.eps||0,year:String(c.year||''),watched:true});}
  else{
   anime.unshift({id:'disc-watched-'+Date.now().toString(36),title:c.title,japanese:c.japanese,poster:c.poster,status:'watched',rating:0,customPoster:false,...EXTRA(c),year:c.year,aniId:c.aniId,malId:c.malId,eps:c.eps||0,tags:c.tags.slice(0,5)});
   save();render();showToast(`Marked “${c.title}” as watched`);
@@ -3448,7 +3523,7 @@ $('cdTags').addEventListener('click',e=>{
 $('cdSeasons').addEventListener('change',e=>{
  const a=findById(activeCardId);if(!a)return;
  if(e.target.dataset.mainWatched){
-  a.status=e.target.checked?'watched':'watchlist';
+  a.status=e.target.checked?'watched':'watchlist';if(!e.target.checked)a.ep=0;
   cardCache.delete(a.id);save();render();renderCardSeasonsSection(a);
   return;
  }
@@ -3766,7 +3841,7 @@ if(window.showOpenFilePicker&&window.showSaveFilePicker){
  }
 }
 
-load();initializeFileBackup();render();let startedDiscover=false
+load();syncProgress(true);initializeFileBackup();render();let startedDiscover=false
 document.querySelector('[data-discover]').addEventListener('click',()=>{if(!startedDiscover&&navigator.onLine){startedDiscover=true;initDisc()}},{capture:true})
 addEventListener('online',()=>{queuePosterLookups();if(document.body.classList.contains('discover-mode'))initDisc()});
 

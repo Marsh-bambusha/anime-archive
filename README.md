@@ -5,7 +5,7 @@ Keep track of what you’re watching, where you left off, and what to watch next
 | Platform | Get started | Built with |
 | :-- | :-- | :-- |
 | **Web** | [Open the live library](https://marsh-bambusha.github.io/anime-archive/) · No installation | [HTML, CSS and JavaScript](website/) · IndexedDB |
-| **Windows x64** | [Download the 2.1.1 preview](https://github.com/Marsh-bambusha/anime-archive/releases/download/v2.1.1/Anime-Archive-2.1.1-x64-Setup.exe) · Unsigned installer | [Rust and Tauri](windows/) · WebView2 |
+| **Windows x64** | [Download the 2.2.0 preview](https://github.com/Marsh-bambusha/anime-archive/releases/download/v2.2.0/Anime-Archive-2.2.0-x64-Setup.exe) · Unsigned installer | [Rust and Tauri](windows/) · WebView2 |
 | **Android 6+** | [Download the 1.3.0 APK](https://github.com/Marsh-bambusha/anime-archive/releases/download/v1.3.0/Anime-Archive-Android-1.3.0.apk) · Signed Android package | [Python and Flet](phone/) · SQLite · Kotlin for Google sign-in |
 
 **Guest mode** keeps each library on its device. For **Cloud Sync**, sign in with the same Google account on each device. Your collection syncs through Anime Archive’s private folder in your Google Drive. You choose whether to copy existing guest titles.
@@ -23,10 +23,10 @@ Keep track of what you’re watching, where you left off, and what to watch next
 
 | Platform | Download | Install |
 | --- | --- | --- |
-| Windows x64 | [Download installer](https://github.com/Marsh-bambusha/anime-archive/releases/download/v2.1.1/Anime-Archive-2.1.1-x64-Setup.exe) | Run Setup, then open Anime Archive from Start. Requires Microsoft Edge WebView2 Runtime. |
+| Windows x64 | [Download installer](https://github.com/Marsh-bambusha/anime-archive/releases/download/v2.2.0/Anime-Archive-2.2.0-x64-Setup.exe) | Run Setup, then open Anime Archive from Start. Requires Microsoft Edge WebView2 Runtime. |
 | Android 6+ | [Signed APK](https://github.com/Marsh-bambusha/anime-archive/releases/download/v1.3.0/Anime-Archive-Android-1.3.0.apk) | Open the APK on your device. Google sign-in needs Google Play services. |
 
-The Windows installer is unsigned. Check its SHA-256 against the [release](https://github.com/Marsh-bambusha/anime-archive/releases/tag/v2.1.1).
+The Windows installer is unsigned. Check its SHA-256 against the [release](https://github.com/Marsh-bambusha/anime-archive/releases/tag/v2.2.0).
 
 ### Connect your devices
 
@@ -71,6 +71,8 @@ The side-by-side preview above shows the web library and the Android app running
 These screenshots use a sample library and simulated Google responses. [Learn how to set up sync](#google-drive-sync).
 
 ### Discover
+
+On Windows and the web, Discover skips known AniList connections to your library even with the filter off. Use the poster heart for favourites and sort by title or personal rating in either direction. Completing a title fills its episode total. For ongoing titles with a catalogue ID and no total, the app checks AniList for the latest aired episode.
 
 **Hide sequels** checks AniList for anime prequel links across Windows, web and Android. Unverified titles stay hidden while filtering is on. Refresh to retry, or turn the filter off to include them.
 
