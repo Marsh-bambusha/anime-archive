@@ -75,6 +75,18 @@ class Tests(unittest.TestCase):
         self.assertEqual(len(again.items()),2)
         self.assertTrue(again.data["pending"])
 
+    def test_discover_exclusions(self):
+        items=[dict(title="Gintama",status="watched",ep=0,malId="918",
+                    seasons=[dict(name="Silver Soul",malId=42)]),
+               dict(title="Silent Voice",japanese="聲の形",status="watchlist")]
+        records=[dict(title="Other name",malId=918),dict(title="GINTAMA!"),
+                 dict(title="Season alias",malId="42"),dict(title="A Silent Voice",japanese="聲の形"),
+                 dict(title="Gintama: The Very Final"),dict(title="Example Season 2"),
+                 dict(title="New",tags=["Drama"]),dict(title="New!")]
+        self.assertEqual([x["title"] for x in main.suggestions(records,items)],["New"])
+        self.assertEqual(len(main.suggestions(records,items,False)),3)
+        self.assertFalse(main.suggestions(records,items,genre="Action"))
+
     def test_views(self):
         from unittest.mock import patch
         async def exercise():
@@ -131,7 +143,11 @@ class Tests(unittest.TestCase):
                 task,args=p.pending
                 with patch.object(main,"catalogue",return_value=[dict(title="Test")]):
                     await task(*args)
+                self.assertIsNot(panel.controls[-1].controls[0],grid)
+                nav.controls[0].on_click(None)
                 grid.controls[0].on_click(None)
+                self.assertEqual(p.views[-1].route,"/details")
+                p.views[-1].controls[0].content.content.controls[0].controls[-1].on_click(None)
                 self.assertEqual(p.views[-1].controls[0].content.content.controls[0].controls[1].value,"Edit title")
         with patch.dict(os.environ,AA_DATA=self.folder):
             asyncio.run(exercise())

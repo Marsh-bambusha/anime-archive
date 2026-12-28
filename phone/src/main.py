@@ -14,24 +14,84 @@ STATUS = {"watchlist":"Watchlist","watching":"Watching","watched":"Completed","h
 I = ft.Icons
 
 
-def catalogue(query):
-    path = "anime" if query else "top/anime"
-    params = {"limit":20,"sfw":"true"}
-    if query:
-        params["q"]=query
+import re
+import unicodedata
+from urllib.parse import quote
+
+
+def keys(a):
+    for field in ("malId","aniId"):
+        if a.get(field):
+            yield field+str(a[field])
+    for title in [a.get("title"),a.get("name"),a.get("japanese"),*(a.get("alt") or [])]:
+        norm="".join(c for c in unicodedata.normalize("NFKC",str(title or "")).casefold() if c.isalnum())
+        if norm:
+            yield "title:"+norm
+
+
+def index_library(items):
+    return {k:a for a in items for part in [a,*(a.get("seasons") or [])] for k in keys(part)}
+
+
+def suggestions(records,items,hide=True,genre="Any genre",order="Top rated"):
+    seen=set(index_library(items))
+    roots={x["title"].casefold().split(":")[0].strip() for x in items}
+    out=[]
+    for a in records:
+        ids=set(keys(a))
+        if seen & ids or (genre!="Any genre" and genre not in a.get("tags",[])):
+            continue
+        if hide and ":" in a["title"] and a["title"].casefold().split(":")[0].strip() in roots:
+            continue
+        if hide and re.search(r"\b(?:(?:season|part|cour)\s*(?:[2-9]|[1-9]\d+|II+|IV|V)|(?:\d+(?:nd|rd|th)|second|third|fourth|final) season|II+|IV|sequel|after story|the (?:very )?final|the movie|final chapter|final arc|thousand.year blood war|fan letter)\b",a["title"],re.I):
+            continue
+        out.append(a)
+        seen.update(ids)
+    if order=="Relevance":
+        return out
+    return sorted(out,key=lambda a:float(a.get("year" if order=="Newest" else "score") or 0),reverse=True)
+
+
+def fetch(path,params=None):
     for base in ("https://api.tenrai.org/v1/", "https://api.jikan.moe/v4/"):
         try:
-            payload=httpx.get(base+path,params=params,timeout=8).raise_for_status().json()
-            if isinstance(payload.get("data"),list):
-                break
-        except (httpx.HTTPError,ValueError):
+            data=httpx.get(base+path,params=params,timeout=7).raise_for_status().json()["data"]
+            if data is not None:
+                return data
+        except (httpx.HTTPError,ValueError,KeyError,TypeError):
             pass
-    else:
-        raise ConnectionError("Catalogue unavailable")
-    return [dict(title=x.get("title_english") or x["title"],malId=x["mal_id"],
-                 japanese=x.get("title_japanese") or "",type=x.get("type") or "TV",
-                 poster=x["images"]["jpg"].get("image_url") or "",eps=x.get("episodes") or 0,
-                 tags=[g["name"] for g in x.get("genres",[])]) for x in payload["data"]]
+    raise ConnectionError("Catalogue unavailable")
+
+
+def metadata(x):
+    return dict(title=x.get("title_english") or x["title"],malId=x["mal_id"],
+                japanese=x.get("title_japanese") or "",type=x.get("type") or "TV",
+                alt=[x["title"],*(x.get("title_synonyms") or [])],
+                poster=x["images"]["jpg"].get("image_url") or "",eps=x.get("episodes") or 0,
+                score=x.get("score"),year=x.get("year") or (x.get("aired",{}).get("from") or "")[:4],
+                studios=", ".join(g["name"] for g in x.get("studios",[])),
+                synopsis=x.get("synopsis") or "",tags=[g["name"] for g in x.get("genres",[])])
+
+
+def catalogue(query,page_number=1):
+    params={"limit":25,"sfw":"true","page":page_number}
+    if query:
+        params["q"]=query
+    return [metadata(x) for x in fetch("anime" if query else "top/anime",params)]
+
+
+def rich_details(a):
+    mid=a.get("malId")
+    if not mid:
+        matches=catalogue(a["title"])
+        mid=next((x["malId"] for x in matches if set(keys(x)) & set(keys(a))),None)
+    if not mid:
+        return {}
+    x=fetch(f"anime/{int(mid)}/full")
+    info=metadata(x)
+    info["related"]=[dict(name=y["name"],malId=y["mal_id"],relation=r["relation"])
+                     for r in x.get("relations",[]) for y in r["entry"] if y["type"]=="anime"]
+    return info
 
 
 async def main(page: ft.Page):
@@ -63,6 +123,14 @@ async def main(page: ft.Page):
     searches=["",""]
     generation=0
     cache={}
+    details_cache={}
+    batch=1
+    next_page=2
+    genre="Any genre"
+    order="Top rated"
+    hide=True
+    summary=ft.Text(size=11,color=MUTED)
+    filters=ft.Row(scroll=ft.ScrollMode.AUTO,spacing=6)
     last_result=None
     counter=ft.Text(color=MUTED,size=11,expand=True,max_lines=1,overflow=ft.TextOverflow.ELLIPSIS,text_align=ft.TextAlign.RIGHT)
     panel=ft.Column(expand=True,spacing=6)
@@ -115,7 +183,7 @@ async def main(page: ft.Page):
         title=ft.TextField(label="Title",value=source.get("title",""),autofocus=not item)
         status=ft.Dropdown(label="Status",value=source.get("status","watchlist"),
                            options=[ft.dropdown.Option(k,v) for k,v in STATUS.items()])
-        ep=ft.TextField(label="Watched",value=str(source.get("ep",0)),expand=True,keyboard_type=ft.KeyboardType.NUMBER)
+        ep=ft.TextField(label="Watched",value=str((source.get("eps") or source.get("ep",0)) if source.get("status")=="watched" else source.get("ep",0)),expand=True,keyboard_type=ft.KeyboardType.NUMBER)
         count=ft.TextField(label="Total",value=str(source.get("eps",0)),expand=True,keyboard_type=ft.KeyboardType.NUMBER)
         rating=ft.Dropdown(label="Your rating",value=str(int(source.get("rating") or 0)),
                            options=[ft.dropdown.Option(str(i),str(i)+" / 10" if i else "Unrated") for i in range(11)])
@@ -166,6 +234,8 @@ async def main(page: ft.Page):
             updated=dict(source,id=source.get("id") or uid(),title=title.value.strip(),ep=n,eps=total,
                          notes=notes.value,poster=poster.value,status=status.value,watched=complete,
                          favorite=fav.value,rating=int(rating.value),history=history,updated=now)
+            if not existing:
+                updated.pop("synopsis",None)
             if change(updated,source if existing else None):
                 close_edit()
                 if not existing:
@@ -217,12 +287,140 @@ async def main(page: ft.Page):
         if e and grid in body.controls and active in (0,1):
             page.update()
 
+    def details(a,known):
+        if len(page.views)>1:
+            return
+        owner=lib
+        key=(a.get("malId"),a["title"])
+        content=ft.ListView(expand=True,spacing=12,padding=ft.padding.only(bottom=24))
+        def close(e=None):
+            if page.views[-1] is view:
+                page.views.pop()
+                page.update()
+        def modify(e):
+            if owner is not lib:
+                return close()
+            close()
+            edit(a,known)
+        def save_item(updated):
+            if owner is not lib or page.views[-1] is not view:
+                return
+            if not known:
+                if set(keys(a)) & set(index_library(lib.items())):
+                    note("Already in your library")
+                    return
+                updated.pop("synopsis",None)
+                updated.update(id=uid(),rating=0,history=[])
+            updated["updated"]=int(time.time()*1000)
+            if change(updated,a if known else None):
+                close()
+                if known:
+                    details(updated,True)
+                else:
+                    note("Added to your library")
+        def toggle(e):
+            idx=e.control.data
+            done=e.control.value
+            updated=dict(a)
+            if idx>=0:
+                updated["seasons"]=[dict(x) for x in a["seasons"]]
+                part=updated["seasons"][idx]
+            else:
+                part=updated
+            part.update(watched=done,status="watched" if done else "watchlist",
+                        ep=(part.get("eps") or part.get("ep",0)) if done else 0)
+            save_item(updated)
+        def attach(part):
+            name=part["name"].strip()
+            if not name or set(keys(part)) & set(index_library(lib.items())):
+                note("Enter a new season name")
+                return
+            season=dict(part,name=name,watched=False,status="watchlist",ep=0)
+            save_item(dict(a,seasons=[*(a.get("seasons") or []),season]))
+        def show_other(x):
+            close()
+            details(x,True)
+        name=ft.TextField(hint_text="Season or sequel",dense=True,expand=True,text_size=14)
+        def fill(info,loading=False):
+            data={**a,**{k:v for k,v in info.items() if v}}
+            mid=data.get("malId")
+            aid=data.get("aniId")
+            q=quote(a["title"],safe="")
+            mal=f"https://myanimelist.net/anime/{mid}" if mid else "https://myanimelist.net/anime.php?q="+q
+            ani=f"https://anilist.co/anime/{aid}" if aid else "https://anilist.co/search/anime?search="+q
+            poster=a.get("poster") or data.get("poster") or ""
+            meta=[text(a["title"],18,strong=True)]
+            if data.get("japanese"):
+                meta.append(text(data["japanese"],12,MUTED))
+            if known:
+                meta.append(text(STATUS.get(a.get("status"),"Watchlist")+"  ·  "+("★ "+str(a["rating"]) if a.get("rating") else "Unrated"),12,accent,True))
+            line=[("★ "+str(data["score"])) if data.get("score") else "",str(data.get("year") or ""),
+                  str(data.get("eps") or "—")+" ep",data.get("type") or ""]
+            meta.append(text(" · ".join(filter(None,line)),12,MUTED))
+            if data.get("studios"):
+                meta.append(text(str(data["studios"]),12,MUTED))
+            art=ft.Image(src=poster,width=95,height=140,fit=ft.ImageFit.COVER,error_content=ft.Icon(I.AUTO_AWESOME)) if poster.startswith("https://") else ft.Icon(I.AUTO_AWESOME,color=accent)
+            rows=[ft.Row([ft.Container(art,width=95,height=140,border_radius=12,clip_behavior=ft.ClipBehavior.ANTI_ALIAS,bgcolor=PANEL),
+                    ft.Column(meta,spacing=6,expand=True)],vertical_alignment=ft.CrossAxisAlignment.START)]
+            tags=data.get("tags") or []
+            if tags:
+                rows.append(ft.Row([ft.Container(text(t,11,accent),bgcolor=PANEL,padding=7,border_radius=12) for t in tags],wrap=True,spacing=5,run_spacing=5))
+            rows.append(ft.Row([ft.TextButton("MyAnimeList ↗",url=mal),ft.TextButton("AniList ↗",url=ani)],wrap=True))
+            if not known:
+                def add(done):
+                    save_item(dict(a,status="watched" if done else "watchlist",watched=done,ep=(a.get("eps") or 0) if done else 0))
+                rows.append(ft.Row([button("+ Watchlist",lambda e:add(False)),ft.TextButton("✓ Watched",on_click=lambda e:add(True))],wrap=True))
+            rows.append(text(data.get("synopsis") or data.get("syn") or ("Loading synopsis…" if loading else "Synopsis unavailable. Try the catalogue links above."),14))
+            if a.get("notes"):
+                rows.extend([text("Your notes",13,accent,True),text(a["notes"])])
+            similar=[x for x in lib.items() if x.get("id")!=a.get("id") and set(tags).intersection(x.get("tags") or [])]
+            if similar:
+                rows.extend([text("Similar by genre",14,accent,True),ft.Row([ft.TextButton(x["title"],on_click=lambda e,x=x:show_other(x)) for x in similar[:5]],scroll=ft.ScrollMode.AUTO)])
+            if known:
+                rows.append(text("Seasons & watch status",15,accent,True))
+                for idx,part in enumerate([a,*(a.get("seasons") or [])]):
+                    label="Main series" if not idx else part.get("name","Season")
+                    rows.append(ft.Checkbox(label=label+" · "+str(part.get("eps") or "—")+" ep",
+                        value=part.get("status")=="watched" or bool(part.get("watched")),data=idx-1,on_change=toggle))
+                rows.append(ft.Row([name,button("Add",lambda e:attach({"name":name.value or ""}))]))
+                existing=index_library(lib.items())
+                related=[x for x in data.get("related",[]) if not set(keys(x)) & set(existing)]
+                if related:
+                    rows.append(text("Related anime & sequels",15,accent,True))
+                    for x in related:
+                        rows.append(ft.Row([ft.Text(x["name"]+" · "+x["relation"],size=13,expand=True),
+                            ft.TextButton("+ Season",on_click=lambda e,x=x:attach(x))]))
+            content.controls=rows
+        header=ft.Row([ft.IconButton(I.ARROW_BACK_ROUNDED,on_click=close,tooltip="Back"),
+                       ft.Text("Details",size=18,weight="bold",expand=True),button("Edit anime" if known else "Add & edit",modify)])
+        view=ft.View("/details",padding=0,bgcolor=BG,controls=[ft.SafeArea(ft.Container(
+            ft.Column([header,content],expand=True),padding=ft.padding.symmetric(horizontal=14,vertical=6),expand=True),expand=True)])
+        fill(details_cache.get(key,{}),key not in details_cache)
+        page.views.append(view)
+        page.on_view_pop=close
+        page.update()
+        async def enrich():
+            try:
+                info=await asyncio.to_thread(rich_details,a)
+            except Exception:
+                info={}
+            if page.views[-1] is view and owner is lib:
+                if info:
+                    if len(details_cache)>=50:
+                        details_cache.pop(next(iter(details_cache)))
+                    details_cache[key]=info
+                fill(info)
+                page.update()
+        if key not in details_cache:
+            page.run_task(enrich)
+
     def card(a,known=True):
         status=STATUS.get(a.get("status"),"Watchlist") if known else "+ Add"
         poster=a.get("poster") or ""
         blank=ft.Container(ft.Icon(I.AUTO_AWESOME,color=accent,size=23),bgcolor="#30284B",alignment=ft.alignment.center)
         art=ft.Image(src=poster,fit=ft.ImageFit.COVER,width=400,height=480,error_content=blank,cache_width=270) if poster.startswith("https://") else blank
-        sub=f"{a.get('ep',0)}/{a.get('eps') or '—'} ep" if known else f"{a.get('type') or 'TV'} · {a.get('eps') or '—'} ep"
+        progress=(a.get("eps") or a.get("ep",0)) if a.get("status")=="watched" else a.get("ep",0)
+        sub=f"{progress}/{a.get('eps') or '—'} ep" if known else f"{a.get('type') or 'TV'} · {a.get('eps') or '—'} ep"
         if a.get("rating"):
             sub+="  ★ "+str(a["rating"])
         title=ft.Text(("♥ " if a.get("favorite") else "")+a["title"],weight=ft.FontWeight.W_600,max_lines=2,
@@ -234,14 +432,14 @@ async def main(page: ft.Page):
                           overflow=ft.TextOverflow.ELLIPSIS)],expand=True,spacing=3,alignment=ft.MainAxisAlignment.CENTER),
                 ft.Icon(I.CHEVRON_RIGHT if known else I.ADD_ROUNDED,color=accent,size=19)
             ],spacing=10),padding=ft.padding.only(left=3,right=9),border_radius=10,bgcolor=PANEL,
-                on_click=lambda e:edit(a,known),ink=True)
+                on_click=lambda e:details(a,known),ink=True)
         badge=ft.Container(text(status,10,accent,True),bgcolor="#F0151328",padding=ft.padding.symmetric(horizontal=6,vertical=3),
                            border_radius=6,left=5,bottom=5)
         cover=ft.Stack([ft.Container(art,left=0,right=0,top=0,bottom=0),badge],expand=True)
-        details=ft.Container(ft.Column([ft.Container(title,expand=True),ft.Text(sub,size=11,color=MUTED,max_lines=1,
+        caption=ft.Container(ft.Column([ft.Container(title,expand=True),ft.Text(sub,size=11,color=MUTED,max_lines=1,
                              overflow=ft.TextOverflow.ELLIPSIS)],spacing=1),padding=ft.padding.symmetric(horizontal=7,vertical=5),height=61)
-        return ft.Container(ft.Column([cover,details],spacing=0),border_radius=12,clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
-                            bgcolor=PANEL,on_click=lambda e:edit(a,known),ink=True)
+        return ft.Container(ft.Column([cover,caption],spacing=0),border_radius=12,clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+                            bgcolor=PANEL,on_click=lambda e:details(a,known),ink=True)
 
     def more(e=None):
         start=len(grid.controls)
@@ -256,12 +454,9 @@ async def main(page: ft.Page):
         items=lib.items()
         key=(query.value or "").strip().casefold()
         if active==1:
-            titles={a["title"].casefold():a for a in items}
-            ids={a["malId"]:a for a in items if a.get("malId")}
-            visible_items.clear()
-            for a in results:
-                match=ids.get(a.get("malId")) or titles.get(a["title"].casefold())
-                visible_items.append((match or a,bool(match)))
+            fresh=suggestions(results,items,False,order="Relevance") if key else suggestions(results,items,hide,genre,order)
+            visible_items[:]=[(a,False) for a in fresh]
+            summary.value=f"{len(visible_items)} new · Excludes your library and saved seasons"
         else:
             visible_items[:]=[(x,True) for x in items if (state=="all" or (state=="fav" and x.get("favorite")) or x.get("status","watchlist")==state)
                    and key in (x["title"]+" "+str(x.get("japanese") or "")+" "+" ".join(x.get("tags") or [])).casefold()]
@@ -272,8 +467,13 @@ async def main(page: ft.Page):
             grid.controls=[card(a,k) for a,k in visible_items[:limit]]
             body.controls=[grid]
         else:
+            grid.controls.clear()
             empty="No matches" if key else "Nothing here yet" if items else "Start your collection"
-            actions=[text(empty,16,strong=True)]
+            actions=[text("No new matches" if active else empty,16,strong=True)]
+            if active and not key:
+                actions.append(button("Next recommendations",next_batch))
+            if active and key:
+                actions.append(button("Search library",lambda e:library_search(query.value)))
             if active==0 and key:
                 actions.append(button("Search online",lambda e:open_search(query.value),I.SEARCH_ROUNDED))
             actions.append(ft.TextButton("Add manually",on_click=lambda e:edit()))
@@ -282,12 +482,36 @@ async def main(page: ft.Page):
         if reset and visible_items:
             grid.scroll_to(offset=0,duration=0)
 
+    def library_search(value):
+        nonlocal state
+        state="all"
+        searches[0]=value
+        switch_to(0)
+
+    def next_batch(e):
+        nonlocal batch
+        batch=next_page
+        schedule()
+
+    def filter_click(e):
+        nonlocal hide,genre,order
+        val=e.control.data
+        if val=="sequel":
+            hide=not hide
+        elif val in ("Top rated","Newest"):
+            order=val
+        else:
+            genre=val
+        render()
+        if visible_items:
+            grid.scroll_to(offset=0,duration=0)
+
     def open_search(value):
         searches[1]=(value or "").strip()
         switch_to(1)
 
     async def search(ticket,q,delay):
-        nonlocal results,last_result
+        nonlocal results,last_result,next_page
         if delay:
             await asyncio.sleep(.42 if active else .12)
         if ticket!=generation or active>1:
@@ -295,12 +519,27 @@ async def main(page: ft.Page):
         if not active:
             browse(True)
             return
-        key=q.casefold()
+        key=q.casefold() or f"@top:{batch}"
         if key not in cache:
             body.controls=[ft.ProgressBar(color=accent),text("Searching the catalogue…",12,MUTED)]
             page.update()
             try:
-                records=await asyncio.to_thread(catalogue,q)
+                records=await asyncio.to_thread(catalogue,q) if q else await asyncio.to_thread(catalogue,"",batch)
+                if not q:
+                    next_page=batch+1
+                    for n in range(1,4):
+                        if len(suggestions(records,lib.items(),hide,genre,order))>=12:
+                            break
+                        try:
+                            extra=await asyncio.to_thread(catalogue,"",batch+n)
+                        except Exception:
+                            break
+                        if ticket!=generation:
+                            return
+                        if not extra:
+                            break
+                        next_page=batch+n+1
+                        records.extend(extra)
             except Exception:
                 if ticket==generation:
                     body.controls=[ft.ListView([text("Could not reach the catalogue."),button("Retry",submit),
@@ -320,6 +559,10 @@ async def main(page: ft.Page):
         nonlocal generation
         generation+=1
         searches[active]=query.value or ""
+        if active:
+            filters.visible=summary.visible=not searches[1].strip()
+            if filters.visible:
+                summary.value="Finding titles outside your library…"
         clear.visible=bool(query.value)
         page.update()
         page.run_task(search,generation,searches[active].strip(),delay)
@@ -482,6 +725,8 @@ async def main(page: ft.Page):
         counter.value=message
         heading=["Library","Discover","Statistics","Profile"][active]
         top=[text(heading,20,strong=True),counter]
+        if active==1:
+            top[0]=ft.Column([text("DISCOVER",10,accent,True),text("Find your next anime",16,strong=True)],tight=True,spacing=1)
         if active<2:
             top.append(ft.IconButton(I.ADD_ROUNDED,icon_color=BG,bgcolor=accent,icon_size=21,
                 tooltip="Add anime",on_click=lambda e:edit(),width=40,height=40))
@@ -508,8 +753,17 @@ async def main(page: ft.Page):
                       padding=ft.padding.symmetric(horizontal=11,vertical=8),border_radius=18,
                       bgcolor=accent if state==k else PANEL,data=k,on_click=choose)
                       for k,name in {"all":f"All · {len(items)}","fav":"♥ Favourites",**STATUS}.items()],spacing=6,scroll=ft.ScrollMode.AUTO))
+            if active:
+                options=[("sequel","Hide sequels",hide),("Newest" if order=="Top rated" else "Top rated",order+" ⇅",False)]
+                options.extend((g,g,g==genre) for g in ["Any genre","Action","Adventure","Comedy","Drama","Fantasy","Romance","Sci-Fi","Mystery","Sports","Supernatural","Slice of Life","Horror"])
+                filters.controls=[ft.IconButton(I.REFRESH_ROUNDED,icon_size=17,tooltip="Next recommendations",on_click=next_batch)]+[
+                    ft.Container(text(("✓ " if selected else "")+name,11,BG if selected else INK),data=k,
+                        bgcolor=accent if selected else PANEL,padding=8,border_radius=12,on_click=filter_click)
+                    for k,name,selected in options]
+                filters.visible=summary.visible=not (query.value or "").strip()
+                panel.controls.extend([summary,filters])
             panel.controls.append(body)
-            if active and last_result!=(query.value or "").strip().casefold():
+            if active and last_result!=((query.value or "").strip().casefold() or f"@top:{batch}"):
                 schedule()
             else:
                 browse()

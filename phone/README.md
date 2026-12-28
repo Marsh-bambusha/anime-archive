@@ -1,18 +1,20 @@
 # Anime Archive for Android
 
-## Android 1.1.0
+## Android 1.2.0
 
-Install the [signed APK](https://github.com/Marsh-bambusha/anime-archive/releases/download/v1.1.0/Anime-Archive-Android-1.1.0.apk) over the previous version to keep your on-device library. Avoid uninstalling or clearing app storage.
+Install the [signed APK](https://github.com/Marsh-bambusha/anime-archive/releases/download/v1.2.0/Anime-Archive-Android-1.2.0.apk) over the previous version to keep your on-device library. Avoid uninstalling or clearing app storage.
 
 - Scroll continuously in Library. Small phones show two posters per row. Larger screens fit three or more.
 - Search Library by title or genre. Discover searches online after you pause typing. Tap the clear button to return to the grid.
-- Tap **+** to enter an anime manually, or type a title and choose **Find details and cover**. Tap a result to review and save it. A matching library result opens the existing record.
+- Tap **+** to enter an anime manually, or type a title and choose **Find details and cover**. Tap a result to review and save it. Discover excludes your saved titles and seasons. Use Library to find titles you already own.
+- Tap a library title for its details, synopsis, catalogue links and season checklist. Choose **Edit anime** to change ratings, progress or notes.
+- Swipe the Discover filters horizontally to select a genre. Switch between top rated and newest within the current results, or refresh to browse another batch. Hide sequels uses title patterns and may miss unusual names.
 - In the full-screen editor, scroll to the fields you need. **Save** stays at the top. Use the arrow to cancel.
 
 ## First run
 
 - Android users can install the signed universal APK on Android 6 or later. Use a device with Google Play services for sign-in.
-- In Library, choose Add for manual entry. Discover searches Tenrai with Jikan as a fallback. Tap a title to add it or edit progress, rating, status, favourite, notes and artwork. Stats includes episodes from imported seasons.
+- In Library, choose Add for manual entry. Discover searches Tenrai with Jikan as a fallback. Tap a title to see details, then add it or edit progress, rating, status, favourite, notes and artwork. Stats includes episodes from imported seasons.
 - Profile offers Google Drive sync, JSON import, export and accent colours. Imports skip matching titles. Android copies private JSON to the clipboard, so paste into a private document and clear the clipboard afterward.
 
 ## Data and privacy
