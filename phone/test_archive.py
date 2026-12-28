@@ -82,10 +82,27 @@ class Tests(unittest.TestCase):
         records=[dict(title="Other name",malId=918),dict(title="GINTAMA!"),
                  dict(title="Season alias",malId="42"),dict(title="A Silent Voice",japanese="聲の形"),
                  dict(title="Gintama: The Very Final"),dict(title="Example Season 2"),
-                 dict(title="New",tags=["Drama"]),dict(title="New!")]
-        self.assertEqual([x["title"] for x in main.suggestions(records,items)],["New"])
+                 dict(title="New",malId=10,tags=["Drama"]),dict(title="New!")]
+        self.assertEqual([x["title"] for x in main.suggestions(records,items,flags={10:False})],["New"])
         self.assertEqual(len(main.suggestions(records,items,False)),3)
         self.assertFalse(main.suggestions(records,items,genre="Action"))
+
+    def test_relationship_direction_and_missing_data(self):
+        from unittest.mock import patch
+        records=[dict(title="Unrelated name",malId=1),dict(title="Part 2",malId=2),
+                 dict(title="Original",malId=3),dict(title="Unknown",malId=4)]
+        def row(mid,relation,kind):
+            return dict(idMal=mid,relations=dict(edges=[dict(relationType=relation,node=dict(type=kind))]))
+        rows=[row(1,"PREQUEL","ANIME"),row(2,"SEQUEL","ANIME"),row(3,"PREQUEL","MANGA")]
+        with patch.object(main.httpx,"post") as post:
+            post.return_value.raise_for_status.return_value.json.return_value=dict(data=dict(Page=dict(media=rows)))
+            flags=main.sequel_flags(records)
+            self.assertEqual(post.call_args.kwargs["json"]["variables"],{"ids":[1,2,3,4]})
+            self.assertEqual(flags,{1:True,2:False,3:False})
+            self.assertEqual(main.suggestions(records,[],flags=flags),records[1:3])
+            self.assertEqual(main.suggestions(records,[],False),records)
+            post.side_effect=main.httpx.TimeoutException("offline")
+            self.assertEqual(main.sequel_flags(records),{})
 
     def test_views(self):
         from unittest.mock import patch

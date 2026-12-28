@@ -1,14 +1,14 @@
 # Anime Archive for Android
 
-## Android 1.2.0
+## Android 1.2.1
 
-Install the [signed APK](https://github.com/Marsh-bambusha/anime-archive/releases/download/v1.2.0/Anime-Archive-Android-1.2.0.apk) over the previous version to keep your on-device library. Avoid uninstalling or clearing app storage.
+Install the [signed APK](https://github.com/Marsh-bambusha/anime-archive/releases/download/v1.2.1/Anime-Archive-Android-1.2.1.apk) over the previous version to keep your on-device library. Avoid uninstalling or clearing app storage.
 
 - Scroll continuously in Library. Small phones show two posters per row. Larger screens fit three or more.
 - Search Library by title or genre. Discover searches online after you pause typing. Tap the clear button to return to the grid.
 - Tap **+** to enter an anime manually, or type a title and choose **Find details and cover**. Tap a result to review and save it. Discover excludes your saved titles and seasons. Use Library to find titles you already own.
 - Tap a library title for its details, synopsis, catalogue links and season checklist. Choose **Edit anime** to change ratings, progress or notes.
-- Swipe the Discover filters horizontally to select a genre. Switch between top rated and newest within the current results, or refresh to browse another batch. Hide sequels uses title patterns and may miss unusual names.
+- Swipe the Discover filters horizontally to select a genre. Switch between top rated and newest within the current results, or refresh to browse another batch. **Hide sequels** checks AniList for an anime prequel regardless of the title. Only catalogue IDs are sent to AniList. Unverified entries stay hidden until you tap the retry notice or turn off the filter. Direct searches still show sequels.
 - In the full-screen editor, scroll to the fields you need. **Save** stays at the top. Use the arrow to cancel.
 
 ## First run

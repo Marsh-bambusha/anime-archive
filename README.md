@@ -6,7 +6,7 @@ Keep track of what you’re watching, where you left off, and what to watch next
 | :-- | :-- | :-- |
 | **Web** | [Open the live library](https://marsh-bambusha.github.io/anime-archive/) · No installation | [HTML, CSS and JavaScript](website/) · IndexedDB |
 | **Windows x64** | [Download the 2.1.0 preview](https://github.com/Marsh-bambusha/anime-archive/releases/download/v2.1.0/Anime-Archive-2.1.0-x64-Setup.exe) · Unsigned installer | [Rust and Tauri](windows/) · WebView2 |
-| **Android 6+** | [Download the 1.2.0 APK](https://github.com/Marsh-bambusha/anime-archive/releases/download/v1.2.0/Anime-Archive-Android-1.2.0.apk) · Signed Android package | [Python and Flet](phone/) · SQLite · Kotlin for Google sign-in |
+| **Android 6+** | [Download the 1.2.1 APK](https://github.com/Marsh-bambusha/anime-archive/releases/download/v1.2.1/Anime-Archive-Android-1.2.1.apk) · Signed Android package | [Python and Flet](phone/) · SQLite · Kotlin for Google sign-in |
 
 **Guest mode** keeps each library on its device. For **Cloud Sync**, sign in with the same Google account on each device. Your collection syncs through Anime Archive’s private folder in your Google Drive. You choose whether to copy existing guest titles.
 
@@ -24,7 +24,7 @@ Keep track of what you’re watching, where you left off, and what to watch next
 | Platform | Download | Install |
 | --- | --- | --- |
 | Windows x64 | [Download installer](https://github.com/Marsh-bambusha/anime-archive/releases/download/v2.1.0/Anime-Archive-2.1.0-x64-Setup.exe) | Run Setup, then open Anime Archive from Start. Requires Microsoft Edge WebView2 Runtime. |
-| Android 6+ | [Signed APK](https://github.com/Marsh-bambusha/anime-archive/releases/download/v1.2.0/Anime-Archive-Android-1.2.0.apk) | Open the APK on your device. Google sign-in needs Google Play services. |
+| Android 6+ | [Signed APK](https://github.com/Marsh-bambusha/anime-archive/releases/download/v1.2.1/Anime-Archive-Android-1.2.1.apk) | Open the APK on your device. Google sign-in needs Google Play services. |
 
 The Windows installer is unsigned. Check its SHA-256 against the [release](https://github.com/Marsh-bambusha/anime-archive/releases/tag/v2.1.0).
 

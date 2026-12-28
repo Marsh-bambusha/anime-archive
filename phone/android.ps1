@@ -29,7 +29,7 @@ if($yaml -match '(?m)^  flutter_native_splash: [^\r\n]+'){
 }
 flutter pub get --offline
 if($LASTEXITCODE -or !(Test-Path 'android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java')){throw "Plugin registration failed"}
-flutter build apk --build-name=1.2.0 --build-number=3 --release --no-pub --target-platform android-arm,android-arm64,android-x64
+flutter build apk --build-name=1.2.1 --build-number=4 --release --no-pub --target-platform android-arm,android-arm64,android-x64
 if($LASTEXITCODE){throw "Flutter build failed"}
 $unsigned=(Get-ChildItem build/app/outputs/apk/release/*unsigned.apk|Select-Object -First 1).FullName
 if(!$unsigned){throw 'Missing unsigned APK'}
