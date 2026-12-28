@@ -27,6 +27,6 @@ Run python windows/test_sync.py with Playwright and Edge installed. This uses an
 
 ## Verify GitHub language statistics
 
-Run `python windows/check_languages.py` from the repository root with GitHub CLI installed. The check compares the committed Rust source sizes with GitHub’s language API on the same revision. GitHub [refreshes the report asynchronously](https://github.com/github-linguist/linguist/blob/main/docs/how-linguist-works.md#how-linguist-works-on-githubcom). A mismatch just after a push can mean the report is still cached.
+Run `python windows/check_languages.py` from the repository root with GitHub CLI installed. The check compares the committed Rust source sizes with GitHub's language API on the same revision. GitHub [refreshes the report asynchronously](https://github.com/github-linguist/linguist/blob/main/docs/how-linguist-works.md#how-linguist-works-on-githubcom). A mismatch just after a push can mean the report is still cached.
 
-The Windows application starts in [src/main.rs](src/main.rs). [build.rs](build.rs) runs Tauri’s build helper. Only Rust source files count toward the Rust total.
+The Windows application starts in [src/main.rs](src/main.rs). [build.rs](build.rs) runs Tauri's build helper. Only Rust source files count toward the Rust total.
