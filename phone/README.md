@@ -1,9 +1,10 @@
 # Anime Archive for Android
 
-## Android 1.3.0
+## Android 1.4.0
 
-Install the [signed APK](https://github.com/Marsh-bambusha/anime-archive/releases/download/v1.3.0/Anime-Archive-Android-1.3.0.apk) over the previous version to keep your on-device library. Avoid uninstalling or clearing app storage.
+Install the [signed APK](https://github.com/Marsh-bambusha/anime-archive/releases/download/v1.4.0/Anime-Archive-Android-1.4.0.apk) over the previous version to keep your on-device library. Avoid uninstalling or clearing app storage.
 
+- Discover loads one AniList page at a time. Tap **Load more recommendations** to extend the grid. The minus icon on a poster marks it **Not interested** on this device for the current profile. Tap **Undo** to restore it. Search still finds hidden titles.
 - Tap the heart on a library poster to toggle a favourite. Open the sort menu beside **+** for alphabetical or personal rating order. Unrated titles come last.
 - Discover recommendations exclude known anime linked to saved titles, even with **Hide sequels** off. Direct searches can still find related entries. Relationship coverage depends on AniList.
 - Completing a title fills the watched count. For an unknown total, Android checks the catalogue for aired episodes. Save again to update an older completed entry. A title without a catalogue ID may be looked up by name when saving.

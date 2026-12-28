@@ -1,4 +1,5 @@
 import os
+import hashlib
 import json
 import time
 import asyncio
@@ -44,6 +45,68 @@ query($ids: [Int]) {
 """
 
 
+def record_edges(row,flags,links):
+    edges=row["relations"]["edges"]
+    if isinstance(edges,list):
+        if links is not None:
+            related=set()
+            for edge in edges:
+                node=edge["node"]
+                if node["type"]=="ANIME" and edge["relationType"]!="CHARACTER":
+                    related.update(keys(dict(malId=node.get("idMal"),aniId=node.get("id"),
+                                     alt=list((node.get("title") or {}).values()))))
+            links[int(row["idMal"])]=related
+        flags[int(row["idMal"])]=any(
+            edge["relationType"]=="PREQUEL" and edge["node"]["type"]=="ANIME"
+            for edge in edges)
+
+
+DISCOVER_QUERY = """
+query($page:Int){
+ Page(page:$page,perPage:40){
+  pageInfo{hasNextPage}
+  media(type:ANIME,isAdult:false,sort:[SCORE_DESC,ID]){
+   id idMal title{english romaji native} coverImage{large} episodes format
+   averageScore seasonYear genres
+   relations{edges{relationType node{type id idMal title{english romaji native}}}}
+  }
+ }
+}
+"""
+
+
+def fallback_page(number):
+    links={}
+    records=catalogue("",number)
+    flags=sequel_flags(records,links)
+    return records,flags,links,len(records)==25
+
+
+def discover_page(number):
+    flags,links={},{}
+    try:
+        data=httpx.post("https://graphql.anilist.co",timeout=6,json={
+            "query":DISCOVER_QUERY,"variables":{"page":number}
+        }).raise_for_status().json()["data"]["Page"]
+        records=[]
+        for row in data["media"]:
+            t=row["title"]
+            title=t.get("english") or t.get("romaji") or t.get("native")
+            if not title or not row.get("idMal"):
+                continue
+            record_edges(row,flags,links)
+            records.append(dict(title=title,alt=list(filter(None,t.values())),japanese=t.get("native") or "",
+                aniId=row["id"],malId=row["idMal"],poster=row["coverImage"].get("large") or "",
+                eps=row.get("episodes") or 0,type=row.get("format") or "TV",tags=row.get("genres") or [],
+                year=row.get("seasonYear"),score=(row.get("averageScore") or 0)/10))
+        return records,flags,links,data["pageInfo"]["hasNextPage"]
+    except (httpx.HTTPError,KeyError,TypeError,ValueError,AttributeError):
+        # Do not jump between providers with different pagination.
+        if number!=1:
+            raise
+        return fallback_page(number)
+
+
 def sequel_flags(records,links=None):
     # Only public catalogue IDs are sent. A PREQUEL edge points back from
     # the candidate to its predecessor. SEQUEL points in the other direction.
@@ -58,19 +121,7 @@ def sequel_flags(records,links=None):
                 continue
             for row in payload["data"]["Page"]["media"]:
                 try:
-                    edges=row["relations"]["edges"]
-                    if isinstance(edges,list):
-                        if links is not None:
-                            related=set()
-                            for edge in edges:
-                                node=edge["node"]
-                                if node["type"]=="ANIME" and edge["relationType"]!="CHARACTER":
-                                    related.update(keys(dict(malId=node.get("idMal"),aniId=node.get("id"),
-                                                     alt=list((node.get("title") or {}).values()))))
-                            links[int(row["idMal"])]=related
-                        flags[int(row["idMal"])]=any(
-                            edge["relationType"]=="PREQUEL" and edge["node"]["type"]=="ANIME"
-                            for edge in edges)
+                    record_edges(row,flags,links)
                 except (KeyError,TypeError,ValueError):
                     continue
         except (httpx.HTTPError,KeyError,ValueError,TypeError,AttributeError):
@@ -233,8 +284,39 @@ async def main(page: ft.Page):
         if count and control.page:
             control.value=("Completed  ·  " if compact else "")+f"{count} ep watched"+("  ★ "+str(a["rating"]) if a.get("rating") else "")
             control.update()
-    batch=1
-    next_page=2
+    feed=[]
+    next_page=1
+    provider=discover_page
+    loading=None
+    dismissals={}
+    def hidden():
+        owner=lib.owner
+        path=folder/("hidden-"+hashlib.sha256(owner.encode()).hexdigest()+".json")
+        if owner not in dismissals:
+            try:
+                dismissals[owner]=set(json.loads(path.read_text()))
+            except (OSError,ValueError,TypeError):
+                dismissals[owner]=set()
+        return path,dismissals[owner]
+
+    def dismiss(a,undo=False):
+        path,ids=hidden()
+        key=a["malId"]
+        updated=ids-{key} if undo else ids|{key}
+        try:
+            tmp=path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(sorted(updated)))
+            tmp.replace(path)
+        except OSError:
+            return note("Could not save this preference.")
+        dismissals[lib.owner]=updated
+        if active==1 and not (query.value or "").strip():
+            browse()
+        if not undo:
+            owner=lib
+            page.open(ft.SnackBar(ft.Text("Hidden from Discover"),action="Undo",
+                on_action=lambda e:dismiss(a,True) if lib is owner else None))
+
     genre="Any genre"
     order="Top rated"
     hide=True
@@ -501,6 +583,12 @@ async def main(page: ft.Page):
                 rows.append(ft.Row([ft.Container(text(t,11,accent),bgcolor=PANEL,padding=7,border_radius=12) for t in tags],wrap=True,spacing=5,run_spacing=5))
             rows.append(ft.Row([ft.TextButton("MyAnimeList ↗",url=mal),ft.TextButton("AniList ↗",url=ani)],wrap=True))
             if not known:
+                if mid and not compact:
+                    def hide_title(e):
+                        close()
+                        if owner is lib:
+                            dismiss(a)
+                    rows.append(ft.TextButton("Not interested",on_click=hide_title))
                 def add(done):
                     save_item(dict(a,status="watched" if done else "watchlist",watched=done,ep=(a.get("eps") or 0) if done else 0))
                 rows.append(ft.Row([button("+ Watchlist",lambda e:add(False)),ft.TextButton("✓ Watched",on_click=lambda e:add(True))],wrap=True))
@@ -588,6 +676,10 @@ async def main(page: ft.Page):
         cover=ft.Stack([ft.Container(art,left=0,right=0,top=0,bottom=0),badge],expand=True)
         if known:
             cover.controls.append(ft.Container(heart,right=3,top=3))
+        else:
+            cover.controls.append(ft.Container(ft.IconButton(I.REMOVE_CIRCLE_OUTLINE,
+                tooltip="Not interested",icon_size=18,icon_color=INK,bgcolor="#DA151328",
+                width=38,height=38,on_click=lambda e:dismiss(a)),right=3,top=3))
         caption=ft.Container(ft.Column([ft.Container(title,expand=True),progress_text],spacing=1),padding=ft.padding.symmetric(horizontal=7,vertical=5),height=61)
         return ft.Container(ft.Column([cover,caption],spacing=0),border_radius=12,clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
                             bgcolor=PANEL,on_click=lambda e:details(a,known),ink=True)
@@ -606,6 +698,9 @@ async def main(page: ft.Page):
         key=(query.value or "").strip().casefold()
         if active==1:
             fresh=suggestions(results,items,False,order="Relevance") if key else suggestions(results,items,hide,genre,order,relations,links)
+            if not key:
+                ids=hidden()[1]
+                fresh=[a for a in fresh if a.get("malId") not in ids]
             visible_items[:]=[(a,False) for a in fresh]
             unknown=hide and not key and any(a.get("malId") not in relations for a in results)
             summary.value=(f"{len(fresh)} new · Unverified titles hidden. Tap to retry." if unknown
@@ -620,16 +715,20 @@ async def main(page: ft.Page):
                     visible_items.reverse()
         compact=bool(key)
         layout_grid()
+        paging=active==1 and not key and next_page is not None
+        pending=loading==generation
+        footer=ft.TextButton("Loading…" if pending else "Load more recommendations",
+                             disabled=pending,on_click=next_batch)
         if visible_items:
             limit=36 if reset else max(36,len(grid.controls))
             grid.controls=[card(a,k) for a,k in visible_items[:limit]]
-            body.controls=[grid]
+            body.controls=[grid,footer] if paging else [grid]
         else:
             grid.controls.clear()
             empty="No matches" if key else "Nothing here yet" if items else "Start your collection"
             actions=[text("No new matches" if active else empty,16,strong=True)]
-            if active and not key:
-                actions.append(button("Next recommendations",next_batch))
+            if paging:
+                actions.append(footer)
             if active and key:
                 actions.append(button("Search library",lambda e:library_search(query.value)))
             if active==0 and key:
@@ -646,23 +745,25 @@ async def main(page: ft.Page):
         searches[0]=value
         switch_to(0)
 
-    def retry_relations(e):
-        cache.pop(f"@top:{batch}",None)
-        schedule()
+    async def retry_relations(e):
+        ticket=generation
+        missing=[a for a in feed if a.get("malId") not in relations]
+        found={}
+        flags=await asyncio.to_thread(sequel_flags,missing,found)
+        if ticket==generation and active==1 and not (query.value or "").strip():
+            relations.update(flags)
+            links.update(found)
+            browse()
 
-    def next_batch(e):
-        nonlocal batch
-        batch=next_page
-        schedule()
+    async def next_batch(e):
+        if active==1 and not (query.value or "").strip() and next_page and loading!=generation:
+            await search(generation,"",False,True)
 
     def filter_click(e):
         nonlocal hide,genre,order,last_result
         val=e.control.data
         if val=="sequel":
             hide=not hide
-            if hide and any(a.get("malId") not in relations for a in results):
-                cache.pop(f"@top:{batch}",None)
-                last_result=None
         elif val in ("Top rated","Newest"):
             order=val
         else:
@@ -675,8 +776,8 @@ async def main(page: ft.Page):
         searches[1]=(value or "").strip()
         switch_to(1)
 
-    async def search(ticket,q,delay):
-        nonlocal results,last_result,next_page
+    async def search(ticket,q,delay,append=False):
+        nonlocal results,last_result,next_page,loading,provider
         if delay:
             await asyncio.sleep(.42 if active else .12)
         if ticket!=generation or active>1:
@@ -684,43 +785,53 @@ async def main(page: ft.Page):
         if not active:
             browse(True)
             return
-        key=q.casefold() or f"@top:{batch}"
-        if not q and hide and key in cache and any(a.get("malId") not in relations for a in cache[key]):
-            cache.pop(key)
+        if not q:
+            if (not next_page or next_page>1) and not append:
+                results=feed
+                last_result=None
+                browse(True)
+                return
+            if loading==ticket:
+                return
+            loading=ticket
+            if append:
+                browse()
+            else:
+                body.controls=[ft.ProgressBar(color=accent),text("Finding recommendations…",12,MUTED)]
+                page.update()
+            number=next_page
+            try:
+                rows,flags,found,has_more=await asyncio.to_thread(provider,number)
+            except Exception:
+                if ticket==generation:
+                    loading=None
+                    if append:
+                        browse()
+                        note("Could not load more. Tap again to retry.")
+                    else:
+                        body.controls=[button("Retry recommendations",submit)]
+                        page.update()
+                return
+            if ticket!=generation:
+                return
+            loading=None
+            relations.update(flags)
+            links.update(found)
+            if number==1 and rows and "aniId" not in rows[0]:
+                provider=fallback_page
+            seen={a["malId"] for a in feed}
+            feed.extend(a for a in rows if a["malId"] not in seen)
+            next_page=number+1 if has_more else None
+            results=feed
+            last_result=None
+            browse(not append)
+            return
+        key=q.casefold()
         if key not in cache:
             body.controls=[ft.ProgressBar(color=accent),text("Searching the catalogue…",12,MUTED)]
             page.update()
             try:
-                records=await asyncio.to_thread(catalogue,q) if q else await asyncio.to_thread(catalogue,"",batch)
-                if ticket!=generation:
-                    return
-                if not q:
-                    next_page=batch+1
-                    for n in range(1,5):
-                        if ticket!=generation:
-                            return
-                        missing=[a for a in records if a.get("malId") not in relations]
-                        if missing:
-                            found_links={}
-                            flags=await asyncio.to_thread(sequel_flags,missing,found_links)
-                            if ticket!=generation:
-                                return
-                            relations.update(flags)
-                            links.update(found_links)
-                            if not flags:
-                                break
-                        if n==4 or len(suggestions(records,lib.items(),hide,genre,order,relations,links))>=12:
-                            break
-                        try:
-                            extra=await asyncio.to_thread(catalogue,"",batch+n)
-                        except Exception:
-                            break
-                        if ticket!=generation:
-                            return
-                        if not extra:
-                            break
-                        next_page=batch+n+1
-                        records.extend(extra)
+                records=await asyncio.to_thread(catalogue,q)
             except Exception:
                 if ticket==generation:
                     body.controls=[ft.ListView([text("Could not reach the catalogue."),button("Retry",submit),
@@ -946,14 +1057,14 @@ async def main(page: ft.Page):
             if active:
                 options=[("sequel","Hide sequels",hide),("Newest" if order=="Top rated" else "Top rated",order+" ⇅",False)]
                 options.extend((g,g,g==genre) for g in ["Any genre","Action","Adventure","Comedy","Drama","Fantasy","Romance","Sci-Fi","Mystery","Sports","Supernatural","Slice of Life","Horror"])
-                filters.controls=[ft.IconButton(I.REFRESH_ROUNDED,icon_size=17,tooltip="Next recommendations",on_click=next_batch)]+[
+                filters.controls=[
                     ft.Container(text(("✓ " if selected else "")+name,11,BG if selected else INK),data=k,
                         bgcolor=accent if selected else PANEL,padding=8,border_radius=12,on_click=filter_click)
                     for k,name,selected in options]
                 filters.visible=summary_link.visible=not (query.value or "").strip()
                 panel.controls.extend([summary_link,filters])
             panel.controls.append(body)
-            if active and last_result!=((query.value or "").strip().casefold() or f"@top:{batch}"):
+            if active and (last_result!=((query.value or "").strip().casefold() or None) or (not (query.value or "").strip() and next_page==1)):
                 schedule()
             else:
                 browse()

@@ -134,7 +134,12 @@ class Tests(unittest.TestCase):
             guest=Library(self.folder)
             self.addCleanup(guest.db.close)
             with patch.object(main,"Library",return_value=guest),patch.object(main.ft.GridView,"scroll_to"):
-                await main.main(p)
+                def sample(n):
+                    ids=[1,2] if n==1 else [2,3]
+                    return ([dict(title=f"New {i}",malId=i,aniId=i) for i in ids],
+                            dict.fromkeys(ids,False),{},n==1)
+                with patch.object(main,"discover_page",side_effect=sample) as load:
+                    await main.main(p)
                 panel=p.view.content.controls[0].content
                 nav=p.bottom_appbar.content
                 panel.controls[0].controls[-1].on_click(None)
@@ -166,6 +171,21 @@ class Tests(unittest.TestCase):
                 await old(*args)
                 self.assertEqual(len(grid.controls),1)
                 nav.controls[1].on_click(None)
+                task,args=p.pending
+                await task(*args)
+                body=panel.controls[-1]
+                self.assertEqual(len(grid.controls),2)
+                self.assertEqual(body.controls[-1].text,"Load more recommendations")
+                hide=grid.controls[0].content.controls[0].controls[-1].content
+                self.assertEqual(hide.tooltip,"Not interested")
+                hide.on_click(None)
+                self.assertEqual(len(grid.controls),1)
+                p.dialog.on_action(None)
+                self.assertEqual(len(grid.controls),2)
+                await body.controls[-1].on_click(None)
+                self.assertEqual(len(grid.controls),3)
+                self.assertEqual(body.controls,[grid])
+                self.assertEqual(load.call_count,2)
                 field.value="My search"
                 await field.on_submit(None)
                 task,args=p.pending
